@@ -6,6 +6,8 @@ AgentX is a merchant-side seller agent built for Techfest 2026–27 Challenge 2,
 
 The product uses React JSX, FastAPI, LangGraph, Groq `openai/gpt-oss-120b`, SQLAlchemy, Alembic and Uvicorn. In the merchant workspace, LangGraph can use Groq to interpret buyer intent and recommend bounded strategy options; deterministic seller code retains authority over every price, policy approval, stock check and final execution. The official public-evaluator adapter is deliberately deterministic so its behaviour is reproducible and compatible with the supplied synchronous harness. Groq-powered buyer agents are available as a separate adversarial stress test.
 
+**Current deployment target:** Vercel frontend + always-on AWS Lightsail FastAPI/PostgreSQL backend. See [`aws-lightsail/README.md`](aws-lightsail/README.md) for the no-Docker setup and Render database migration.
+
 ## What is included
 
 The exact public Techfest starter kit supplied with the task is preserved in `competition/official/`:
@@ -131,7 +133,7 @@ Prerequisites: Python 3.12 recommended, Node.js 20 or 22 and npm.
 Copy-Item .env.example backend/.env
 ```
 
-The repository intentionally contains only the blank root `.env.example`. The launchers do **not** create `.env` files or insert values. You can instead set environment variables in your shell. Production values belong in Render's Environment settings.
+The repository intentionally contains only the blank root `.env.example`. The launchers do **not** create `.env` files or insert values. You can instead set environment variables in your shell. Production values belong in the protected AWS server environment file (`/etc/agentx/agentx.env`), never in Git or Vercel.
 
 3. Start the product:
 
@@ -149,53 +151,19 @@ Open `http://127.0.0.1:8000`. API health is `/health`; development API docs are 
 ./run-uvicorn.sh
 ```
 
-## Render deployment — Uvicorn, no Docker
+## AWS Lightsail deployment — Vercel frontend + AWS backend/database, no Docker
 
-Use a Render Python Web Service with the repository root as the Root Directory.
+For the temporary AgentX hackathon deployment, keep React on Vercel and move FastAPI, PostgreSQL and protected Groq configuration to one always-on Ubuntu Lightsail instance. The native-Python deployment, HTTPS, database backup/restore and Vercel proxy instructions are in [`aws-lightsail/README.md`](aws-lightsail/README.md).
 
-**Root Directory:** leave empty (repository root)  
-**Build Command:**
+Recommended instance: Linux/Unix, 2 GB RAM / 2 vCPU / 60 GB SSD, Mumbai (`ap-south-1`), public IPv4. The $12/month bundle is the smallest tier recommended for FastAPI + LangGraph + PostgreSQL together; 512 MB and 1 GB tiers are cheaper but leave too little memory headroom. Lightsail instances do not scale to zero while running. Billing is hourly up to the monthly cap.
 
-```bash
-bash scripts/render-build.sh
-```
+The migration script first validates the existing Render database schema against every AgentX ORM table, column, index and foreign key, then creates a `pg_dump` backup, restores it into local PostgreSQL on Lightsail and verifies all merchant/competition row counts. It keeps the old Render database available for rollback; do not delete it until the AWS deployment is verified.
 
-**Start Command:**
+The Groq model itself remains hosted by Groq. `GROQ_API_KEY` is kept only in `/etc/agentx/agentx.env` on Lightsail and never shipped to Vercel. PostgreSQL and the application runtime are on AWS.
 
-```bash
-bash scripts/render-start.sh
-```
+For Vercel authentication, use the Vercel `/api/*` rewrite to the HTTPS Lightsail hostname. The browser keeps same-origin requests and cookies; the backend `CORS_ORIGINS` must still include the Vercel frontend origin because the proxy preserves the browser `Origin` header for CSRF validation.
 
-**Health Check Path:** `/health`
-
-The build script installs frontend and backend dependencies and builds React. The start script runs `alembic upgrade head` before launching Uvicorn. Attach Render PostgreSQL and set `DATABASE_URL` to its internal connection URL. `render.yaml` prompts for database and Groq secrets and generates a JWT secret. Do not put secrets in Vercel variables or commit them to Git.
-
-For the current Vercel frontend + Render backend setup, keep the Vercel rewrite (`vercel.json`) so browser requests use same-origin `/api`. Remove `VITE_API_URL` from Vercel after deploying that proxy configuration. See `docs/VERCEL_PROXY_AUTH_SETUP.md`.
-
-### Production environment settings
-
-Set the actual values in Render → Environment. `.env.example` intentionally has blank values and is a variable-name template only.
-
-| Variable | Purpose |
-|---|---|
-| `ENVIRONMENT` | Set `production` |
-| `DATABASE_URL` | Render PostgreSQL internal URL |
-| `AUTO_CREATE_SCHEMA` | `false`; use Alembic |
-| `JWT_SECRET_KEY` | Random secret with at least 32 characters |
-| `JWT_ISSUER` | Token issuer, e.g. `agentx-commerce` |
-| `ACCESS_TOKEN_MINUTES` | Session lifetime in minutes |
-| `COOKIE_SECURE` | `true` for HTTPS |
-| `COOKIE_SAMESITE` | `lax` for same-origin Vercel proxy or single-origin Render |
-| `CORS_ORIGINS` | Empty with same-origin proxy; otherwise exact HTTPS origins |
-| `GROQ_API_KEY` | Private backend Groq API key |
-| `GROQ_MODEL` | `openai/gpt-oss-120b` |
-| `GROQ_REASONING_EFFORT` | `low`, `medium` or `high` |
-| `GROQ_TIMEOUT_SECONDS` | Model request timeout |
-| `GROQ_MAX_RETRIES` | Retry count |
-| `GROQ_USER_REQUESTS_PER_HOUR` | Per-workspace usage allowance |
-| `MAX_NEGOTIATION_ROUNDS` | Maximum negotiation turns, capped at 10 |
-
-`GROQ_BASE_URL` has a backend default of `https://api.groq.com/openai/v1`; it is not a LangGraph URL and does not need to be separately configured. LangGraph is a Python dependency, not an external service.
+The old Render Web Service configuration is retained only as a rollback/reference path. It is no longer the intended primary backend after the Lightsail migration.
 
 ## Competition workflows
 

@@ -96,7 +96,7 @@ class Settings:
             if self.auto_create_schema:
                 raise RuntimeError("AUTO_CREATE_SCHEMA must be false in production. Run Alembic migrations before Uvicorn.")
             if not self.database_url.startswith("postgresql+psycopg://"):
-                raise RuntimeError("Production requires PostgreSQL. Configure DATABASE_URL with the Render PostgreSQL connection string.")
+                raise RuntimeError("Production requires PostgreSQL. Configure DATABASE_URL with your PostgreSQL connection string.")
             if not self.groq_api_key:
                 raise RuntimeError("Set GROQ_API_KEY in the production environment to enable Groq GPT-OSS 120B.")
             if not self.cookie_secure:

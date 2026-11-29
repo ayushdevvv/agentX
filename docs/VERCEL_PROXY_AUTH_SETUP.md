@@ -1,47 +1,44 @@
-# Vercel → Render API proxy and persistent sessions
+# Vercel proxy and persistent sessions (AWS Lightsail backend)
 
-The browser must call the API through the Vercel origin. Direct browser calls from
-`agentxnavkalp.vercel.app` to `agentx-drpz.onrender.com` make the HttpOnly auth
-cookie cross-site, which browsers may block.
+The browser should call the API through the Vercel origin. Vercel then forwards
+`/api/*` server-to-server to the HTTPS Lightsail API hostname. This keeps the
+browser's HttpOnly session cookie same-origin with the Vercel application.
 
-## Included configuration
+## Configure after Lightsail is live
 
-Both repository-root `vercel.json` and `frontend/vercel.json` proxy `/api/*` to
-`https://agentx-drpz.onrender.com/api/*`. The duplicate locations cover either Vercel
-project layout: repository root, or `frontend` as the Vercel Root Directory.
+From the repository root, run:
 
-The production frontend also hardcodes `/api` as its API base. A mistakenly retained
-`VITE_API_URL` pointing directly to Render will not bypass the proxy in production.
+```bash
+python aws-lightsail/update-vercel-proxy.py https://YOUR-LIGHTSAIL-API-HOST
+```
 
-## Vercel
+This updates both root `vercel.json` and `frontend/vercel.json`. Commit and push
+both files, then let Vercel redeploy. Remove `VITE_API_URL` from Vercel environment
+variables; production React uses relative `/api` requests.
 
-1. Deploy this updated source to the Vercel project serving
-   `https://agentxnavkalp.vercel.app`.
-2. Remove `VITE_API_URL` from Vercel Environment Variables, or set it to `/api`.
-3. Redeploy so the updated rewrite configuration is active.
+## Lightsail backend environment
 
-## Render environment
+The bootstrap script writes `/etc/agentx/agentx.env` on the server with mode `0600`.
+It sets:
 
-Set these values on the existing `agentx-drpz` service:
-
-- `CORS_ORIGINS=https://agentxnavkalp.vercel.app`
 - `COOKIE_SECURE=true`
 - `COOKIE_SAMESITE=lax`
+- `CORS_ORIGINS=https://agentxnavkalp.vercel.app`
+- local AWS PostgreSQL `DATABASE_URL`
+- Groq API key, model and request limits
+- a generated random `JWT_SECRET_KEY`
 
-Keep `JWT_SECRET_KEY`, `DATABASE_URL`, and `GROQ_API_KEY` as currently configured.
-Do not change or regenerate the JWT secret during this fix; doing so invalidates
-existing sessions. Save the environment changes and redeploy the Render service.
+The Vercel origin must be allowed even though browser requests are same-origin:
+the backend's CSRF middleware sees the original browser `Origin` header after the
+Vercel rewrite. For a different Vercel hostname, pass that origin as the second
+argument to `bootstrap-ubuntu.sh` and update the runtime env file accordingly.
 
 ## Verify
 
 1. Open the Vercel site and DevTools → Network.
 2. Register or sign in.
-3. Confirm browser requests go to
-   `https://agentxnavkalp.vercel.app/api/auth/login` (or `/register`), not directly
-   to `agentx-drpz.onrender.com`.
-4. Inspect the response cookies / Application → Cookies. The `agentx_session` cookie
-   should be stored for `agentxnavkalp.vercel.app`, with HttpOnly, Secure, Path `/`,
-   and SameSite=Lax.
-5. Confirm `/api/auth/me` and `/api/dashboard` return 200 after authentication.
-
-The browser remains same-origin; Vercel forwards API requests server-to-server to Render.
+3. Confirm browser requests go to `https://YOUR-VERCEL-DOMAIN/api/auth/login`,
+   not directly to the Lightsail hostname.
+4. Confirm `/api/auth/me` and `/api/dashboard` return 200 after authentication.
+5. Check that `agentx_session` belongs to the Vercel domain and has HttpOnly,
+   Secure, Path `/`, and SameSite=Lax.
