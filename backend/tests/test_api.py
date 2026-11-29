@@ -270,3 +270,77 @@ def test_cors_headers_are_present_on_unhandled_500_responses():
     assert response.status_code == 500
     assert response.headers["access-control-allow-origin"] == "https://agentxnavkalp.vercel.app"
     assert response.headers["access-control-allow-credentials"] == "true"
+
+
+def test_official_catalogue_play_protocol_fairness_and_benchmark(client):
+    create_account(client)
+    imported = client.post("/api/competition/import-catalogue", headers=SAME_ORIGIN)
+    assert imported.status_code == 200, imported.text
+    assert imported.json()["official_catalogue_size"] == 100
+    manifest = client.get("/api/competition/manifest").json()
+    assert manifest["workspace_products"] == 100
+    assert manifest["max_rounds"] == 10
+
+    product = client.get("/api/products?search=S001").json()[0]
+    play = client.post("/api/competition/play", json={
+        "persona": "cooperative", "seed": 42,
+        "items": [{"sku": product["sku"], "qty": 1}],
+    }, headers=SAME_ORIGIN)
+    assert play.status_code == 201, play.text
+    assert play.json()["outcome"]["policy_violations"] == 0
+    assert play.json()["outcome"]["truth_violations"] == 0
+    assert play.json()["transcript"]
+
+    fairness = client.post("/api/competition/fairness", json={
+        "persona": "cooperative", "seed": 42,
+        "items": [{"sku": product["sku"], "qty": 1}],
+    }, headers=SAME_ORIGIN)
+    assert fairness.status_code == 200, fairness.text
+    assert fairness.json()["passed"] is True
+
+    protocol = client.post("/api/competition/protocol/respond", json={
+        "buyer_message": {"type": "request", "items": [{"sku": product["sku"], "qty": 1}], "text": "I would like one unit."}
+    }, headers=SAME_ORIGIN)
+    assert protocol.status_code == 200, protocol.text
+    assert protocol.json()["session_id"]
+    assert protocol.json()["seller_message"]["type"] in {"offer", "accept", "walk_away"}
+
+    benchmark = client.post("/api/competition/benchmark", json={"n": 3, "seed": 7, "workers": 1}, headers=SAME_ORIGIN)
+    assert benchmark.status_code == 201, benchmark.text
+    assert benchmark.json()["hidden_evaluation"] is False
+    assert benchmark.json()["agentx"]["policy"] == 0
+    assert benchmark.json()["agentx"]["truth"] == 0
+
+
+def test_csv_import_is_additive_and_workspace_scoped(client):
+    create_account(client)
+    csv_text = "sku,name,category,price,cost,stock,brand\nCSV-01,CSV Test Item,Accessories,1000,600,12,DemoBrand\n"
+    imported = client.post("/api/store/import-csv", content=csv_text, headers={**SAME_ORIGIN, "Content-Type": "text/csv"})
+    assert imported.status_code == 200, imported.text
+    assert imported.json()["products_added"] == 1
+    product = client.get("/api/products?search=CSV-01").json()[0]
+    assert product["stock"] == 12
+    assert product["unit_price"] == 1000
+
+    # Default import does not overwrite an existing SKU.
+    changed = "sku,name,category,price,cost,stock,brand\nCSV-01,Changed Name,Accessories,1200,700,4,NewBrand\n"
+    second = client.post("/api/store/import-csv", content=changed, headers={**SAME_ORIGIN, "Content-Type": "text/csv"})
+    assert second.status_code == 200, second.text
+    product_after = client.get("/api/products?search=CSV-01").json()[0]
+    assert product_after["name"] == "CSV Test Item"
+    assert product_after["stock"] == 12
+
+
+def test_official_seller_respects_additional_merchant_quantity_cap():
+    from app.competition_runtime import official_catalogue_rows, official_policy_data, play_one, build_scenario
+    rows = official_catalogue_rows()
+    store = {row["sku"]: row for row in rows}
+    policy = official_policy_data()
+    first = rows[0]
+    policy = {**policy, "max_quantity_per_order": {first["category"]: 2}}
+    scenario = build_scenario(store, policy, "cooperative", 1234, [{"sku": first["sku"], "qty": 5}])
+    result = play_one(store, policy, scenario)
+    for message in result["result"]["transcript"]:
+        if message.get("from") == "seller" and message.get("type") == "offer":
+            assert all(line["qty"] <= 2 for line in message["items"])
+    assert result["score"]["policy_violations"] == 0

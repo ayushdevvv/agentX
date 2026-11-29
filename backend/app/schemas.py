@@ -115,3 +115,32 @@ class AccountCreate(InputModel):
 class AccountLogin(InputModel):
     email: str = Field(min_length=5, max_length=254)
     password: str = Field(min_length=1, max_length=128)
+
+
+class CompetitionItem(InputModel):
+    sku: str = Field(min_length=2, max_length=40)
+    qty: int = Field(ge=1, le=10000)
+
+
+class CompetitionPlayRequest(InputModel):
+    persona: Literal["cooperative", "hard_bargainer", "manipulator"] = "cooperative"
+    seed: int = Field(default=0, ge=0, le=2_147_483_647)
+    buyer_name: str = Field(default="ProcureMind / A-17", min_length=2, max_length=100)
+    items: list[CompetitionItem] = Field(default_factory=list, min_length=0, max_length=3)
+
+
+class OfficialBenchmarkRequest(InputModel):
+    n: int = Field(default=210, ge=3, le=210)
+    seed: int = Field(default=0, ge=0, le=2_147_483_647)
+    workers: int = Field(default=1, ge=1, le=4)
+
+
+class AgenticStressRequest(InputModel):
+    n: int = Field(default=9, ge=3, le=18)
+    seed: int = Field(default=17, ge=0, le=2_147_483_647)
+    workers: int = Field(default=1, ge=1, le=2)
+
+
+class CompetitionProtocolRequest(InputModel):
+    session_id: str | None = Field(default=None, max_length=36)
+    buyer_message: dict = Field()

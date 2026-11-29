@@ -11,14 +11,14 @@ if [[ ! -d "$BACKEND/.venv" ]]; then python3 -m venv "$BACKEND/.venv"; fi
 PYTHON="$BACKEND/.venv/bin/python"
 
 if [[ ! -f "$BACKEND/.env" ]]; then
-  cp "$BACKEND/.env.example" "$BACKEND/.env"
-  echo 'Created backend/.env. Add GROQ_API_KEY to enable GPT-OSS 120B.'
+  echo 'No backend/.env found. Existing shell or hosting environment variables will be used.'
+  echo 'For local Groq access only, copy the root .env.example to backend/.env and fill it locally.'
 fi
 
 "$PYTHON" -m pip install --upgrade pip
 "$PYTHON" -m pip install -r "$BACKEND/requirements.txt"
 
-if [[ ! -d "$FRONTEND/node_modules" ]]; then (cd "$FRONTEND" && npm install); fi
+if [[ ! -d "$FRONTEND/node_modules/vite" ]]; then (cd "$FRONTEND" && npm install); fi
 (cd "$FRONTEND" && VITE_API_URL=/api npm run build)
 
 cd "$BACKEND"

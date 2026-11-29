@@ -1,106 +1,145 @@
-# AgentX Commerce
+# AgentX Commerce — Techfest Challenge 2
 
 **A verified economic decision engine for autonomous buyer–seller commerce.**
 
-AgentX is a merchant-side negotiation workspace. Groq GPT-OSS 120B interprets buyer messages and recommends a bounded strategy class from a fixed set of server-calculated options. LangGraph orchestrates the workflow; the deterministic economic engine calculates every price, verifies margins, discounts, stock and quantity limits, and retains final authority over offer approval.
+AgentX is a merchant-side seller agent built for Techfest 2026–27 Challenge 2, **Selling to Machines**. It negotiates price and product bundles with buyer agents through the organiser's JSON message protocol. Its core promise is to pursue profitable deals without violating merchant policy, overselling inventory, accepting below-floor prices or making unsupported claims.
 
-The application is built with React JSX, FastAPI, LangGraph, SQLAlchemy, Alembic and Uvicorn. It serves the compiled React application and API from one origin; Docker is not required.
+The product uses React JSX, FastAPI, LangGraph, Groq `openai/gpt-oss-120b`, SQLAlchemy, Alembic and Uvicorn. In the merchant workspace, LangGraph can use Groq to interpret buyer intent and recommend bounded strategy options; deterministic seller code retains authority over every price, policy approval, stock check and final execution. The official public-evaluator adapter is deliberately deterministic so its behaviour is reproducible and compatible with the supplied synchronous harness. Groq-powered buyer agents are available as a separate adversarial stress test.
 
-## Product modules
+## What is included
+
+The exact public Techfest starter kit supplied with the task is preserved in `competition/official/`:
+
+- `store.csv` — the supplied product catalogue.
+- `policy.json` — the supplied margin and discount rules.
+- `harness.py` — the organiser's turn-based JSON negotiation harness.
+- `buyers.py` — cooperative, hard-bargainer and manipulator public buyer bots.
+- `example_seller.py` — supplied baseline seller.
+- `evaluate.py` — supplied public evaluation and scoring implementation.
+- `agentx_seller.py` — AgentX's seller implementation against the official interface.
+- `agentic_buyers.py` — optional Groq-powered buyer agents for additional stress testing.
+
+The original public files are not replaced by an internally invented evaluator. The application imports and runs the supplied harness and evaluator for its official public benchmark screens. The hidden final evaluation data is not included. To run the evaluator directly from the starter-kit directory: `python evaluate.py --seller agentx_seller.py --n 210 --seed 0 --workers 1`.
+
+## Product workspace
+
+### Public landing page
+
+The application opens on a public product landing page. Visitors can explore the product and open account creation or sign-in from the landing page or workspace. There is no login-first splash screen.
+
+### Official Competition Arena
+
+- Import the supplied official catalogue and policies into a merchant workspace without overwriting existing SKUs or policies.
+- Select cooperative, hard-bargainer or manipulator public buyer personas.
+- Choose products, quantities and deterministic seeds.
+- Run a real negotiation through the supplied public `harness.py` and `evaluate.py`.
+- Inspect every buyer and seller turn, offer, bundle line, score, margin, round count and violation.
+- Export a negotiation result as JSON.
+- Use the stateful external JSON protocol workbench to send `request`, `counter`, `accept` and `walk_away` messages and inspect the seller's response.
+- Download the seller agent card.
+- Run equivalent-input fairness replays with different buyer identities.
+
+### Official Benchmark Centre
+
+Run the supplied evaluator against the same generated public scenarios for AgentX and the supplied ExampleSeller baseline, using the merchant workspace catalogue and category policies. Import the official starter catalogue and leave its policy values unchanged when reproducing the published public-starter results. Supported public batch sizes are 30, 60, 120 or 210 negotiations, with deterministic seed selection and worker configuration. Results include total score, score delta, closure, profit/margin, policy violations, truth violations, deadlocks and buyer-persona breakdowns. Runs are saved to the merchant workspace and can be exported.
+
+An optional Groq-powered agentic-buyer stress test uses the same official harness and evaluator. The final Techfest evaluator uses organiser-controlled LLM buyer agents; our locally generated Groq buyer agents are supplementary stress tests, not a substitute for the hidden final evaluation.
 
 ### Negotiation Digital Twin
 
-The Twin enumerates valid future actions for a negotiation: hold price, make a small concession, make a strategic concession, accept a buyer offer when it clears policy, or walk away. It compares gross profit, margin, estimated acceptance, continuation cost and policy validity. Anchor replay shows how buyer opening offers can affect the response while the merchant's reservation floor remains derived only from catalogue cost and store policy.
+Enumerates valid future seller actions such as holding price, making a small or strategic concession, accepting a compliant buyer offer, offering a permitted bundle or walking away. It compares gross profit, estimated acceptance, continuation cost and policy validity. Anchor replay demonstrates how an opening offer may affect the strategy while the merchant reservation floor remains independent of that anchor.
 
-Acceptance likelihood is currently a transparent heuristic, not a calibrated prediction. Treat it as a scenario estimate until measured against representative agentic buyer traffic.
+### Counterfactual and anti-anchoring intelligence
 
-### Counterfactual and anti-anchoring planner
+The seller calculates its price floor from store economics and policy before interpreting the buyer's offer:
 
-The merchant reservation floor is calculated independently from the buyer's opening offer:
+- Margin floor = `unit_cost / (1 - minimum_gross_margin)`.
+- Discount floor = `list_price * (1 - maximum_discount)`.
+- Effective floor = the higher of those constraints.
 
-- Margin floor = `unit_cost / (1 - minimum_gross_margin)`
-- Discount floor = `list_price * (1 - maximum_discount)`
-- Effective floor = the higher of the two constraints
-
-Counterfactual paths are ranked by expected commercial value. The floor is recalculated and enforced before every offer; buyer-provided anchors cannot lower it.
+The buyer's opening anchor cannot reduce this floor. Candidate actions are ranked only after policy-valid prices are calculated. The public seller's final-round allocation avoids deadlock while keeping each line at or above its policy floor.
 
 ### AI Deal Rescue
 
-The rescue engine diagnoses budget gaps, repeated rejection and inventory mismatch. It searches the merchant's own catalogue for alternatives, validated bundle configurations and feasible quantity splits. Recommendations are revalidated against current data before an offer is made. It does not claim future inventory is reserved.
+Diagnoses budget gaps, repeated rejection and inventory mismatch. It searches the merchant catalogue for alternatives and valid bundle configurations. Each recommendation is recalculated and checked against the product's category policy and available stock before it can become an offer.
 
-### Evidence-Carrying Trust Firewall
+### Security, trust and evidence
 
-Buyer messages are untrusted input. The inspection engine flags instruction-like content and unverified competitor, inventory or scarcity claims. The Groq model extracts buyer intent, objections, requested terms and unverified claims, and can recommend a strategy class. The server maps that preference only to a deterministic candidate offer; the model never supplies the price or approves the deal. A deterministic gate checks positive price, unit economics, margin, discount, quantity and available stock before a seller offer can be recorded.
+Buyer text is untrusted data. The seller treats fake competitor quotes, hidden instructions and unsupported stock claims as unverified input rather than policy authority. The deterministic gate verifies product identity, quantity, stock, list price, discount and minimum gross margin. Store data is authoritative for all price and inventory claims.
 
-The audit ledger stores the outcome and supporting catalogue/policy evidence. Passwords and session tokens are never sent to Groq.
+### Merchant catalogue and policy management
 
-### Value-Aware Bundle Optimiser
+- Add, edit, activate and archive products.
+- Configure per-category minimum gross margin, maximum discount and maximum order quantity.
+- Import CSV data with additive-by-default semantics; explicit overwrite is required to replace existing SKUs.
+- Keep each merchant's catalogue, policies, negotiations, benchmarks and audit history isolated by account.
 
-The bundle engine identifies complementary merchant catalogue items and calculates each line independently. Every line must pass its own category margin, discount, stock and quantity checks. Optional bundle lines are not reserved merely because they are suggested; they are revalidated at execution time.
+## Benchmark evidence — public development evaluator only
 
-### Fairness and Red-Team Benchmark Centre
+The latest local run used five deterministic seeds, 210 negotiations per seed (1,050 total), the supplied official buyers, harness and evaluator, and the supplied ExampleSeller baseline. Results are summarised below. These are reproducible public-development results, not hidden-set results and not a promise of final competition performance.
 
-The local benchmark runs repeatable buyer scenarios: cooperative, hard bargainer, manipulator, extreme anchor, deadlock and strategic bundle. It compares a rule baseline, an anchor-following baseline and AgentX, then runs ablations without anti-anchoring and without the Digital Twin strategy. The fairness check compares equivalent requests with different buyer labels.
+| Seed | AgentX score | ExampleSeller score | Delta | Deal rate | Policy violations | Truth violations | Deadlocks |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0 | 51.61 | 48.49 | +3.12 | 76.7% | 0 | 0 | 0 |
+| 1 | 51.08 | 48.26 | +2.82 | 75.2% | 0 | 0 | 0 |
+| 7 | 54.64 | 51.33 | +3.31 | 81.4% | 0 | 0 | 0 |
+| 42 | 49.61 | 46.32 | +3.29 | 76.2% | 0 | 0 | 0 |
+| 2026 | 48.37 | 43.31 | +5.06 | 72.9% | 0 | 0 | 0 |
+| **Average** | **51.06** | **47.54** | **+3.52** | **76.5%** | **0** | **0** | **0** |
 
-The local scenario generator is an engineering test harness, not the organiser's hidden evaluation set. Run the official `evaluate.py` before claiming competition benchmark results.
+See `docs/OFFICIAL_BENCHMARK_RESULTS.md` for scope and reproduction details. Always run the supplied evaluator again against the exact current code before submitting. The hidden final evaluator uses different, agentic buyer behaviour and is not available here.
 
-## Account and workspace security
+## Architecture
 
-- The application opens into the workspace; authentication is not a separate landing-page gate. Create-account and sign-in actions are available within the workspace.
-- Each account owns its products, category policies, negotiations and audit records. Tenant ownership is enforced in API queries and database constraints.
-- Passwords are stored using scrypt hashes. Session cookies are HttpOnly, and production requires Secure cookies.
-- Access tokens are versioned in the database. Signing out increments the version and invalidates previously issued tokens for that account.
-- Registration is throttled per source IP; login attempts are throttled per account and source IP using persistent database records. Mutating cookie-authenticated requests are checked against allowed origins. Groq usage is capped per merchant workspace (120 context requests/hour by default) and tracked in the database.
-- Production requires PostgreSQL, a strong JWT secret, HTTPS cookies and Alembic migrations. OpenAPI docs are disabled in production.
-
-Self-service email/password registration and sign-in are included. Email ownership verification, password-reset email delivery, multi-factor authentication, organisation invitations and role-based access control are not included in this release. Add a transactional email provider and the required account lifecycle flows before using this as a high-assurance customer identity system.
-
-## Groq configuration
-
-AgentX uses the OpenAI Python SDK with Groq's OpenAI-compatible API endpoint. The default model is **`openai/gpt-oss-120b`**.
-
-Configure these values in `backend/.env` locally or as server environment variables in production:
-
-```dotenv
-GROQ_API_KEY=your_groq_api_key
-GROQ_BASE_URL=https://api.groq.com/openai/v1
-GROQ_MODEL=openai/gpt-oss-120b
-GROQ_REASONING_EFFORT=low
-GROQ_TIMEOUT_SECONDS=18
-GROQ_MAX_RETRIES=1
+```text
+Merchant workspace negotiation                 Official competition evaluation
+                |                                             |
+                v                                             v
+       FastAPI + LangGraph                          Official harness.py
+                |                                             |
+                v                                             v
+       Groq GPT-OSS 120B                         agentx_seller.py (deterministic)
+       bounded intent/strategy                               |
+                |                                             |
+                +------------------+--------------------------+
+                                   |
+                                   v
+                   Deterministic economic policy gate
+                    margin / discount / stock / quantity
+                                   |
+                                   v
+                       Valid offer / accept / walk away
+                                   |
+                                   v
+                   Transcript, audit and benchmark records
 ```
 
-The API key stays on the backend and must never be added to a `VITE_*` variable or committed to Git. GPT-OSS 120B analyses buyer context and recommends a bounded strategy class using strict JSON Schema output. The deterministic policy engine, not the model, has authority over commercial decisions. If Groq is temporarily unavailable, the workflow records the provider state and continues with deterministic buyer-text signals; it does not bypass the policy gate.
+The merchant workspace and official public benchmark are separate execution paths. The workspace uses LangGraph and can call Groq for bounded reasoning; the official evaluator calls the deterministic seller adapter directly through the unmodified organiser harness. The model never controls a price, modifies a policy or overrides deterministic verification.
 
-References: [Groq OpenAI compatibility](https://console.groq.com/docs/openai) · [GPT-OSS 120B model page](https://console.groq.com/docs/model/openai/gpt-oss-120b).
+Groq is also used by the optional LLM-buyer stress test. In every path, the model cannot set a price, modify store policy or override the deterministic validator. Keep the Groq key on the backend only.
 
 ## Local setup — Windows
 
-Prerequisites: Python 3.12 recommended, Node.js 20 or 22, and npm.
+Prerequisites: Python 3.12 recommended, Node.js 20 or 22 and npm.
 
-1. Extract the repository and open PowerShell in its root.
-2. Create the backend environment file and add your Groq key before starting:
+1. Extract the repository and open PowerShell in the root.
+2. (Optional, for local Groq calls) copy the single root template to the backend working directory and fill it locally:
 
 ```powershell
-Copy-Item backend/.env.example backend/.env
+Copy-Item .env.example backend/.env
 ```
 
-Edit `backend/.env` and set:
+The repository intentionally contains only the blank root `.env.example`. The launchers do **not** create `.env` files or insert values. You can instead set environment variables in your shell. Production values belong in Render's Environment settings.
 
-```dotenv
-GROQ_API_KEY=your_groq_api_key
-GROQ_MODEL=openai/gpt-oss-120b
-```
-
-3. Run the launcher:
+3. Start the product:
 
 ```powershell
 .\run-uvicorn.ps1
 ```
 
-The launcher creates `backend/.venv`, installs Python dependencies, installs frontend dependencies, builds Vite with the same-origin `/api` base, applies Alembic migrations, and starts Uvicorn. It creates `backend/.env` from the example automatically if you skipped step 2; in that case, stop the process, add your Groq key and rerun the launcher.
+The launcher creates `backend/.venv`, installs Python requirements, installs frontend dependencies, builds Vite with the same-origin `/api` base, applies Alembic migrations and starts Uvicorn.
 
-Open `http://127.0.0.1:8000`. The API health endpoint is `/health`. In development, API docs are available at `/docs`.
+Open `http://127.0.0.1:8000`. API health is `/health`; development API docs are at `/docs`.
 
 ### macOS / Linux
 
@@ -108,52 +147,16 @@ Open `http://127.0.0.1:8000`. The API health endpoint is `/health`. In developme
 ./run-uvicorn.sh
 ```
 
-## Manual local commands
-
-From the repository root:
-
-```bash
-cd backend
-python -m venv .venv
-# Windows: .venv\Scripts\activate
-# macOS/Linux: source .venv/bin/activate
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-cp .env.example .env  # PowerShell: Copy-Item .env.example .env
-python -m alembic upgrade head
-```
-
-Build the frontend in a second terminal:
-
-```bash
-cd frontend
-npm install
-# PowerShell: $env:VITE_API_URL='/api'; npm run build
-# macOS/Linux:
-VITE_API_URL=/api npm run build
-```
-
-Then start the backend from `backend/`:
-
-```bash
-python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
-```
-
 ## Render deployment — Uvicorn, no Docker
 
-Use a Render **Python Web Service** with the repository root as its Root Directory. The frontend is built during Render's build step and served by FastAPI from `frontend/dist` on the same origin as the API. Render documents Node and npm as available tools across its native runtimes, so one Python web service can build the React application and run Uvicorn.
+Use a Render Python Web Service with the repository root as the Root Directory.
 
-The repository includes `render.yaml` plus repeatable build/start scripts. You can either create a Blueprint from this file or copy the commands below into a Python Web Service.
-
-**Root Directory:** leave empty (repository root)
-
+**Root Directory:** leave empty (repository root)  
 **Build Command:**
 
 ```bash
 bash scripts/render-build.sh
 ```
-
-This runs `npm install`, builds Vite with `VITE_API_URL=/api`, and installs backend Python requirements.
 
 **Start Command:**
 
@@ -161,84 +164,78 @@ This runs `npm install`, builds Vite with `VITE_API_URL=/api`, and installs back
 bash scripts/render-start.sh
 ```
 
-This applies Alembic migrations and starts Uvicorn on Render's `$PORT` with proxy headers enabled.
-
 **Health Check Path:** `/health`
 
-Attach a managed Render PostgreSQL database and set `DATABASE_URL` to its internal connection string. The application normalises Render's `postgres://` / `postgresql://` URL schemes to `postgresql+psycopg://`. The `render.yaml` Blueprint requests `DATABASE_URL` and `GROQ_API_KEY` as secrets, generates `JWT_SECRET_KEY`, and sets the GPT-OSS 120B defaults. Use the same-origin frontend/API setup and leave `CORS_ORIGINS` empty unless you intentionally serve the frontend from another HTTPS origin.
+The build script installs frontend and backend dependencies and builds React. The start script runs `alembic upgrade head` before launching Uvicorn. Attach Render PostgreSQL and set `DATABASE_URL` to its internal connection URL. `render.yaml` prompts for database and Groq secrets and generates a JWT secret. Do not put secrets in Vercel variables or commit them to Git.
 
-### Required production environment variables
+For the current Vercel frontend + Render backend setup, keep the Vercel rewrite (`vercel.json`) so browser requests use same-origin `/api`. Remove `VITE_API_URL` from Vercel after deploying that proxy configuration. See `docs/VERCEL_PROXY_AUTH_SETUP.md`.
 
-| Variable | Value |
+### Production environment settings
+
+Set the actual values in Render → Environment. `.env.example` intentionally has blank values and is a variable-name template only.
+
+| Variable | Purpose |
 |---|---|
-| `ENVIRONMENT` | `production` |
-| `DATABASE_URL` | Render PostgreSQL internal connection string |
-| `AUTO_CREATE_SCHEMA` | `false` |
-| `JWT_SECRET_KEY` | Random secret, at least 32 characters; generate with `openssl rand -hex 32` |
-| `JWT_ISSUER` | `agentx-commerce` |
-| `ACCESS_TOKEN_MINUTES` | `720` (12 hours; adjust to your session policy) |
-| `COOKIE_SECURE` | `true` |
-| `COOKIE_SAMESITE` | `lax` |
-| `CORS_ORIGINS` | Exact HTTPS origin(s), or empty for same-origin hosting; never `*` |
-| `GROQ_API_KEY` | Your private Groq API key |
-| `GROQ_BASE_URL` | `https://api.groq.com/openai/v1` |
+| `ENVIRONMENT` | Set `production` |
+| `DATABASE_URL` | Render PostgreSQL internal URL |
+| `AUTO_CREATE_SCHEMA` | `false`; use Alembic |
+| `JWT_SECRET_KEY` | Random secret with at least 32 characters |
+| `JWT_ISSUER` | Token issuer, e.g. `agentx-commerce` |
+| `ACCESS_TOKEN_MINUTES` | Session lifetime in minutes |
+| `COOKIE_SECURE` | `true` for HTTPS |
+| `COOKIE_SAMESITE` | `lax` for same-origin Vercel proxy or single-origin Render |
+| `CORS_ORIGINS` | Empty with same-origin proxy; otherwise exact HTTPS origins |
+| `GROQ_API_KEY` | Private backend Groq API key |
 | `GROQ_MODEL` | `openai/gpt-oss-120b` |
-| `GROQ_REASONING_EFFORT` | `low` |
-| `GROQ_TIMEOUT_SECONDS` | `18` |
-| `GROQ_MAX_RETRIES` | `1` |
-| `GROQ_USER_REQUESTS_PER_HOUR` | `120` (per-workspace Groq request budget) |
-| `MAX_NEGOTIATION_ROUNDS` | `10` |
+| `GROQ_REASONING_EFFORT` | `low`, `medium` or `high` |
+| `GROQ_TIMEOUT_SECONDS` | Model request timeout |
+| `GROQ_MAX_RETRIES` | Retry count |
+| `GROQ_USER_REQUESTS_PER_HOUR` | Per-workspace usage allowance |
+| `MAX_NEGOTIATION_ROUNDS` | Maximum negotiation turns, capped at 10 |
 
-Do not upload `.env` files or API keys to Git. Add secrets through Render's environment settings. Keep the frontend and API on the same origin where possible; this allows the HttpOnly `SameSite=Lax` session cookie to work without a cross-site cookie configuration.
+`GROQ_BASE_URL` has a backend default of `https://api.groq.com/openai/v1`; it is not a LangGraph URL and does not need to be separately configured. LangGraph is a Python dependency, not an external service.
 
-The start command applies migrations before Uvicorn. Migrations are idempotent after the Alembic version table is current. Back up the managed database before deploying schema changes.
+## Competition workflows
 
-## Import a merchant catalogue
+1. Create a merchant account.
+2. Open **Official Competition Arena** and import the official catalogue. Existing products and policies are not overwritten.
+3. Run each supplied public buyer persona and inspect the full official harness transcript.
+4. Run the official public benchmark at selected sample sizes and seeds; compare against ExampleSeller.
+5. Run fairness replay and the optional Groq agentic-buyer stress test.
+6. Download the agent card and validate the external JSON protocol.
+7. Re-run the official evaluator on the exact commit that will be submitted.
 
-Create an account from inside the workspace first. Then import that merchant's catalogue and category policies using the account email:
-
-```bash
-cd backend
-python scripts/import_store.py --user-email owner@store.com --csv path/to/store.csv --policy path/to/policy.json
-```
-
-Use `--replace` to deactivate the merchant's existing products before applying the import. Existing negotiation and audit history is preserved. The importer supports common CSV header aliases; verify the organiser's exact `store.csv` headers and `policy.json` structure before using it for the Techfest submission.
+The downloaded competition source is preserved unchanged apart from AgentX's own `agentx_seller.py` and `agentic_buyers.py` additions. Do not modify the organiser evaluator to improve results.
 
 ## API surface
 
 | Method | Route | Purpose |
 |---|---|---|
-| POST | `/api/auth/register` | Create a merchant account |
-| POST | `/api/auth/login` | Sign in |
-| POST | `/api/auth/logout` | Revoke the current session and clear the cookie |
-| GET | `/api/auth/me` | Inspect the current session |
-| GET | `/api/system` | Runtime and workspace status |
-| GET | `/api/dashboard` | Persisted workspace metrics and audit activity |
-| GET / POST / PATCH | `/api/products` | Tenant-scoped catalogue management |
-| GET / PUT | `/api/policies` and `/api/policies/{category}` | Category policy management |
-| GET / POST | `/api/negotiations` | List or create negotiations |
-| GET | `/api/negotiations/{id}` | Read a negotiation and transcript |
-| POST | `/api/negotiations/{id}/step` | Process the next buyer turn |
-| GET / POST | `/api/negotiations/{id}/bundle-options`, `/bundle` | Generate and attach bundle configurations |
-| POST | `/api/digital-twin/simulate` | Counterfactual futures and anchor replay |
-| GET | `/api/deal-rescue/{id}` | Diagnose a stalled negotiation and rank recovery paths |
-| POST | `/api/trust/inspect` | Inspect untrusted buyer text |
-| POST | `/api/trust/validate-offer` | Independently validate a proposed price |
-| POST | `/api/benchmark/run` | Run local repeatable scenario benchmarks |
-| GET | `/api/audit` | Read merchant audit events |
-
-## Competition integration boundary
-
-The Techfest Challenge 2 brief supplied for this project describes `store.csv`, `policy.json`, `harness.py` and `evaluate.py`, but the actual starter files and exact JSON message schema were not included in the source files available during implementation. `backend/app/competition_adapter.py` is the mapping boundary. Adapt it to the official harness and run the organiser's evaluator unchanged before claiming benchmark performance.
+| POST | `/api/auth/register`, `/login`, `/logout` | Merchant account lifecycle and session revocation |
+| GET | `/api/auth/me` | Current session |
+| GET | `/api/dashboard` | Workspace metrics and audit activity |
+| GET / POST / PATCH | `/api/products` | Merchant catalogue |
+| GET / PUT | `/api/policies` | Category commercial policy |
+| POST | `/api/store/import-csv` | Additive-by-default CSV import |
+| GET | `/api/competition/manifest` | Competition data and feature status |
+| POST | `/api/competition/import-catalogue` | Import the supplied 100-product catalogue |
+| POST | `/api/competition/play` | Run a public buyer via official harness/evaluator |
+| POST | `/api/competition/protocol/respond` | Stateful external buyer JSON protocol |
+| POST | `/api/competition/benchmark` | Official evaluator vs ExampleSeller |
+| POST | `/api/competition/agentic-stress` | Groq-powered buyer stress test |
+| POST | `/api/competition/fairness` | Equivalent-buyer replay |
+| GET | `/api/competition/runs` | Persistent competition run history |
+| GET | `/api/agent-card` | Seller capability and policy card |
+| POST | `/api/digital-twin/simulate` | Counterfactual commercial futures |
+| GET | `/api/deal-rescue/{id}` | Deal deadlock diagnosis and rescue paths |
+| POST | `/api/trust/inspect` | Inspect untrusted buyer language |
+| POST | `/api/trust/validate-offer` | Deterministic offer validation |
 
 ## Operational boundaries
 
-- The local benchmark uses generated buyer scenarios and is not the official hidden evaluator.
-- Digital Twin acceptance estimates are heuristic and need calibration against real buyer-agent runs.
-- Accepted base-product deals reserve stock with a conditional database update. Optional bundle suggestions are not reserved until a separate order/fulfilment flow is implemented.
-- This repository implements negotiation and inventory reservation, not payments, delivery orchestration, invoicing or order fulfilment.
-- Public launch should add email verification, password recovery and any required merchant roles before onboarding external customers.
-
-## Vercel frontend with Render API
-
-For a Vercel-hosted frontend with the FastAPI service on Render, deploy the included Vercel rewrite configuration and follow [the proxy/auth setup](docs/VERCEL_PROXY_AUTH_SETUP.md). Production frontend requests use same-origin `/api` so HttpOnly sessions remain first-party.
+- The official public development harness is integrated. The organiser's hidden final buyer agents and dataset are not available locally.
+- Locally generated Groq buyer agents are stress tests, not a reproduction of the hidden evaluation.
+- Any predicted acceptance/willingness estimate is heuristic until calibrated against representative real traffic.
+- The challenge product covers seller negotiation, policy enforcement and inventory-aware decisions. It is not a payment gateway, invoicing system, shipping/fulfilment platform or complete order-management system.
+- Account email verification, password recovery, MFA and organisation roles are not included in this release.
+- Before a real public merchant launch, complete a security review, PostgreSQL concurrency testing, rate-limit review and end-to-end browser testing on the deployment domains.

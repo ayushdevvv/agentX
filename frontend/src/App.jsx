@@ -4,7 +4,7 @@ import {
   BriefcaseBusiness, Check, ChevronDown, ChevronRight, CircleHelp, Clock3, Cpu,
   Database, Gauge, GitBranch, LayoutDashboard, LockKeyhole, Menu, MessageSquareText,
   Package, PanelLeftClose, Plus, RefreshCw, Settings2, Shield, ShieldCheck,
-  Sparkles, Store, Target, TrendingUp, TriangleAlert, Workflow, X, Zap,
+  Sparkles, Store, Target, TrendingUp, TriangleAlert, Workflow, X, Zap, Swords,
 } from 'lucide-react';
 import { api, formatINR } from './api';
 import Dashboard from './pages/Dashboard.jsx';
@@ -15,10 +15,13 @@ import SecurityLab from './pages/SecurityLab.jsx';
 import BenchmarkCentre from './pages/BenchmarkCentre.jsx';
 import StorePolicies from './pages/StorePolicies.jsx';
 import AuthModal from './components/AuthModal.jsx';
+import LandingPage from './pages/LandingPage.jsx';
+import CompetitionArena from './pages/CompetitionArena.jsx';
 
 const navigation = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard, group: 'WORKSPACE' },
-  { id: 'arena', label: 'Live Negotiation Arena', icon: Zap, group: 'WORKSPACE', live: true },
+  { id: 'arena', label: 'Merchant Negotiations', icon: Zap, group: 'WORKSPACE', live: true },
+  { id: 'compete', label: 'Official Competition Arena', icon: Swords, group: 'WORKSPACE' },
   { id: 'twin', label: 'Negotiation Digital Twin', icon: Workflow, group: 'INTELLIGENCE' },
   { id: 'rescue', label: 'AI Deal Rescue Lab', icon: RefreshCw, group: 'INTELLIGENCE' },
   { id: 'security', label: 'Security & Trust Lab', icon: ShieldCheck, group: 'GOVERNANCE' },
@@ -28,7 +31,8 @@ const navigation = [
 
 const titles = {
   overview: ['Overview', 'Monitor commercial outcomes and the decisions behind them.'],
-  arena: ['Live Negotiation Arena', 'Run a buyer-agent conversation and inspect every seller decision.'],
+  arena: ['Merchant Negotiations', 'Operate buyer conversations using your merchant workspace and commercial policies.'],
+  compete: ['Official Competition Arena', 'Run the Techfest JSON protocol, public buyer bots and official evaluator.'],
   twin: ['Negotiation Digital Twin', 'Simulate alternative commercial futures before committing to an offer.'],
   rescue: ['AI Deal Rescue Lab', 'Diagnose stalled negotiations and reconstruct viable deal configurations.'],
   security: ['Security & Trust Lab', 'Inspect adversarial buyer input and verify every commercial action.'],
@@ -37,7 +41,7 @@ const titles = {
 };
 
 export default function App() {
-  const [page, setPage] = useState('overview');
+  const [page, setPage] = useState('landing');
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [system, setSystem] = useState(null);
   const [toast, setToast] = useState(null);
@@ -52,7 +56,7 @@ export default function App() {
     api.get('/auth/me').then((session) => {
       const activeUser = session?.authenticated ? session.user : null;
       setUser(activeUser);
-      if (activeUser) return api.get('/system').then(setSystem);
+      if (activeUser) { setPage((current) => current === 'landing' ? 'overview' : current); return api.get('/system').then(setSystem); }
       setSystem(null);
     }).catch(() => { setUser(null); setSystem(null); }).finally(() => setAuthChecked(true));
   }, [refreshKey]);
@@ -65,16 +69,24 @@ export default function App() {
 
   const refresh = useCallback(() => setRefreshKey((x) => x + 1), []);
   const openAuth = (mode = 'register') => { setAuthMode(mode); setAuthOpen(true); };
-  const onAuthenticated = (activeUser) => { setUser(activeUser); setAuthOpen(false); setRefreshKey((x) => x + 1); notify('Your private workspace is ready.'); };
+  const onAuthenticated = (activeUser) => { setUser(activeUser); setPage('overview'); setAuthOpen(false); setRefreshKey((x) => x + 1); notify('Your private workspace is ready.'); };
   const signOut = async () => {
     try { await api.post('/auth/logout'); } catch { /* local state is cleared even if the session already expired */ }
-    setUser(null); setSystem(null); setPage('overview'); setRefreshKey((x) => x + 1);
+    setUser(null); setSystem(null); setPage('landing'); setRefreshKey((x) => x + 1);
   };
+
+  if (page === 'landing') {
+    return <>
+      <LandingPage user={user} onLaunch={() => { if (user) setPage('overview'); else { setPage('overview'); openAuth('register'); } }} onCreateAccount={() => openAuth('register')} onSignIn={() => openAuth('login')} />
+      {authOpen && <AuthModal mode={authMode} onClose={() => setAuthOpen(false)} onAuthenticated={onAuthenticated} />}
+      {toast && <div className={`toast ${toast.type}`}><span>{toast.message}</span><button onClick={() => setToast(null)}><X size={14}/></button></div>}
+    </>;
+  }
 
   return (
     <div className={`app-shell ${sidebarOpen ? '' : 'sidebar-collapsed'}`}>
       <aside className="sidebar">
-        <div className="brand-lockup">
+        <div className="brand-lockup" role="button" tabIndex={0} onClick={() => setPage('landing')} onKeyDown={(e) => e.key === 'Enter' && setPage('landing')} title="Go to AgentX home">
           <div className="brand-mark"><Sparkles size={19} strokeWidth={2.2} /></div>
           <div className="brand-name-wrap"><div className="brand-name">AgentX</div><div className="brand-subtitle">COMMERCE</div></div>
           <button className="icon-button sidebar-collapse" aria-label="Collapse sidebar" onClick={() => setSidebarOpen(false)}><PanelLeftClose size={17}/></button>
@@ -126,7 +138,8 @@ export default function App() {
             <div className="claim-foot"><ShieldCheck size={14}/> No shared store data. Each account owns its catalogue, policies, negotiations and audit history.</div>
           </section> : <>
             {page === 'overview' && <Dashboard onNavigate={setPage} onNotify={notify} refreshKey={refreshKey}/>}
-            {page === 'arena' && <NegotiationArena onNotify={notify} onRefresh={refresh}/>}
+            {page === 'arena' && <NegotiationArena onNotify={notify} onRefresh={refresh}/> }
+            {page === 'compete' && <CompetitionArena onNotify={notify}/>}
             {page === 'twin' && <DigitalTwin onNotify={notify}/>}
             {page === 'rescue' && <DealRescue onNotify={notify}/>}
             {page === 'security' && <SecurityLab onNotify={notify}/>}

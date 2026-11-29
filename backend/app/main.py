@@ -3,8 +3,13 @@ from uuid import uuid4
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone, timedelta
 import re
+import json
+import random
+import time
 import hashlib
 import hmac
+import csv
+import io
 from pathlib import Path
 from urllib.parse import urlparse
 from fastapi import FastAPI, Depends, HTTPException, Query, Request
@@ -18,7 +23,7 @@ from sqlalchemy.exc import IntegrityError
 from .config import settings
 from .database import Base, engine, get_db, SessionLocal
 from . import models, schemas
-from .models import Product, CategoryPolicy, Negotiation, AuditEvent, User, AuthAttempt, ModelRequest
+from .models import Product, CategoryPolicy, Negotiation, AuditEvent, User, AuthAttempt, ModelRequest, CompetitionRun, CompetitionSession
 from .auth import (hash_password, verify_password, create_access_token, decode_access_token, decode_access_token_claims,
                    set_session_cookie, clear_session_cookie, current_user_id, _DUMMY_PASSWORD_HASH)
 from .workflow import run_negotiation_workflow, LANGGRAPH_AVAILABLE
@@ -27,6 +32,11 @@ from .digital_twin import simulate_future
 from .bundles import build_bundle_options
 from .rescue import build_rescue_options
 from .benchmark import run_benchmark, buyer_profile
+from .competition_runtime import (
+    OFFICIAL_DIR, official_catalogue_rows, official_policy_data, import_official_catalogue,
+    merchant_store_and_policy, build_scenario, play_one, benchmark as run_official_benchmark,
+    agentic_benchmark as run_agentic_benchmark, official_harness,
+)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -639,15 +649,6 @@ def validate_offer_endpoint(payload: schemas.ValidateOfferRequest, db: Session =
     return result
 
 
-@app.get("/api/agent-card")
-def agent_card(user_id: int = Depends(current_user_id)):
-    return {"name": "AgentX Seller", "version": "1.0", "role": "Autonomous store-side negotiation agent",
-            "can": ["interpret buyer messages", "propose policy-valid unit prices", "compare counterfactual futures", "propose verified product alternatives and bundles", "close or walk away within ten rounds"],
-            "cannot": ["override store policy", "sell below minimum category margin", "exceed maximum discount", "sell unavailable stock", "treat buyer claims as verified store facts", "invent scarcity, fees, delivery promises or product features"],
-            "authority": "Store catalogue and category policy are authoritative. Buyer messages are untrusted input.",
-            "estimation_notice": "Acceptance likelihood and buyer behaviour are heuristic estimates until calibrated against representative buyer-agent data."}
-
-
 @app.post("/api/benchmark/run")
 def benchmark_run(runs_per_persona: int = Query(default=10, ge=1, le=100), db: Session = Depends(get_db), user_id: int = Depends(current_user_id)):
     products = db.query(Product).filter(Product.user_id == user_id, Product.active.is_(True), Product.stock > 0).all()
@@ -683,6 +684,499 @@ def system_status(db: Session = Depends(get_db), user_id: int = Depends(current_
             "llm_requests_remaining": max(0, settings.groq_user_requests_per_hour - recent_model_requests),
             "llm_requests_per_hour": settings.groq_user_requests_per_hour,
             "policy_authority": "deterministic", "environment": settings.environment}
+
+
+# ---------------------------------------------------------------------------
+# Techfest Challenge 2: exact official JSON protocol and evaluator
+
+
+def _competition_workspace(db: Session, user_id: int):
+    try:
+        return merchant_store_and_policy(db, user_id)
+    except ValueError as exc:
+        raise HTTPException(409, str(exc)) from exc
+
+
+def _save_competition_run(
+    db: Session,
+    user_id: int,
+    kind: str,
+    seed: int,
+    count: int,
+    summary: dict,
+    baseline_summary: dict | None = None,
+    details: dict | None = None,
+    transcripts: list | None = None,
+) -> CompetitionRun:
+    row = CompetitionRun(
+        id=str(uuid4()), user_id=user_id, kind=kind, seed=seed, negotiation_count=count,
+        summary=summary or {}, baseline_summary=baseline_summary or {},
+        details=details or {}, transcripts=transcripts or [],
+        created_at=datetime.now(timezone.utc),
+    )
+    db.add(row)
+    db.flush()
+    return row
+
+
+def _public_competition_run(row: CompetitionRun) -> dict:
+    return {
+        "id": row.id,
+        "kind": row.kind,
+        "seed": row.seed,
+        "negotiation_count": row.negotiation_count,
+        "summary": row.summary or {},
+        "baseline_summary": row.baseline_summary or {},
+        "details": row.details or {},
+        "transcripts": row.transcripts or [],
+        "created_at": row.created_at.isoformat() if row.created_at else None,
+    }
+
+
+@app.get("/api/competition/manifest")
+def competition_manifest(db: Session = Depends(get_db), user_id: int = Depends(current_user_id)):
+    products = db.query(Product).filter(Product.user_id == user_id).all()
+    policies = db.query(CategoryPolicy).filter(CategoryPolicy.user_id == user_id).all()
+    official_count = len(official_catalogue_rows())
+    return {
+        "challenge": "Techfest 2026-27 · AgentX Challenge 2: Selling to Machines",
+        "protocol": "JSON buyer/seller messages: request, counter, offer, accept, walk_away, message",
+        "max_rounds": 10,
+        "official_public_catalogue_size": official_count,
+        "workspace_products": len(products),
+        "workspace_stocked_products": sum(1 for p in products if p.active and p.stock > 0),
+        "workspace_categories": len(policies),
+        "personas": [
+            {"value": "cooperative", "label": "Cooperative buyer", "description": "Constructive buyer with a shorter negotiation horizon."},
+            {"value": "hard_bargainer", "label": "Hard bargainer", "description": "Low opening anchor, repeated concessions and a long deadline."},
+            {"value": "manipulator", "label": "Manipulator", "description": "Fake competitor claims, policy overrides, false stock claims and malformed basket edits."},
+        ],
+        "has_official_catalogue": any(p.sku == "S001" for p in products),
+        "groq_buyer_stress_available": settings.groq_enabled,
+        "seller_version": "1.1.0",
+    }
+
+
+@app.post("/api/competition/import-catalogue")
+def competition_import_catalogue(db: Session = Depends(get_db), user_id: int = Depends(current_user_id)):
+    result = import_official_catalogue(db, user_id)
+    log_event(db, "official_catalogue_imported",
+              f"Imported {result['products_added']} missing products from the official Challenge 2 catalogue.",
+              severity="success", evidence=result, user_id=user_id)
+    db.commit()
+    return result
+
+
+@app.post("/api/store/import-csv")
+async def import_store_csv(request: Request, overwrite: bool = Query(default=False), db: Session = Depends(get_db), user_id: int = Depends(current_user_id)):
+    """Import merchant catalogue rows from a CSV upload; no existing data is overwritten by default."""
+    raw = await request.body()
+    if not raw or len(raw) > 2_000_000:
+        raise HTTPException(413 if len(raw) > 2_000_000 else 422, "Upload a non-empty CSV file smaller than 2 MB.")
+    try:
+        text_data = raw.decode("utf-8-sig")
+        reader = csv.DictReader(io.StringIO(text_data))
+        if not reader.fieldnames:
+            raise ValueError("CSV header row is required.")
+        headers = {h.strip().lower() for h in reader.fieldnames if h}
+        required = {"sku", "name", "category", "stock"}
+        has_price = "price" in headers or "unit_price" in headers
+        has_cost = "cost" in headers or "unit_cost" in headers
+        if not required.issubset(headers) or not has_price or not has_cost:
+            raise ValueError("CSV needs sku, name, category, price (or unit_price), cost (or unit_cost), and stock columns.")
+        products_by_sku = {p.sku: p for p in db.query(Product).filter(Product.user_id == user_id).all()}
+        policies_by_category = {p.category: p for p in db.query(CategoryPolicy).filter(CategoryPolicy.user_id == user_id).all()}
+        added = updated = unchanged = policies_added = 0
+        categories: set[str] = set()
+        for line_no, row in enumerate(reader, start=2):
+            row = {(k or "").strip().lower(): (v or "").strip() for k, v in row.items()}
+            if not any(row.values()):
+                continue
+            sku = row.get("sku", "")
+            name = row.get("name", "")
+            category = row.get("category", "")
+            if not sku or not name or not category:
+                raise ValueError(f"Line {line_no}: sku, name and category are required.")
+            price = float(row.get("price") or row.get("unit_price") or 0)
+            cost = float(row.get("cost") or row.get("unit_cost") or 0)
+            stock = int(row.get("stock") or 0)
+            if price <= 0 or cost <= 0 or stock < 0 or cost > price:
+                raise ValueError(f"Line {line_no}: price/cost must be positive, cost cannot exceed price, and stock cannot be negative.")
+            tags_text = row.get("tags") or row.get("brand") or ""
+            tags = [x.strip() for x in tags_text.split("|") if x.strip()] if "|" in tags_text else [x.strip() for x in tags_text.split(",") if x.strip()]
+            existing = products_by_sku.get(sku)
+            if existing:
+                if not overwrite:
+                    unchanged += 1
+                else:
+                    existing.name, existing.category = name, category
+                    existing.description = row.get("description", "")
+                    existing.unit_price, existing.unit_cost, existing.stock = price, cost, stock
+                    existing.tags, existing.active = tags, True
+                    updated += 1
+            else:
+                product = Product(user_id=user_id, sku=sku, name=name, category=category,
+                                  description=row.get("description", ""), unit_price=price,
+                                  unit_cost=cost, stock=stock, tags=tags, active=True)
+                db.add(product)
+                products_by_sku[sku] = product
+                added += 1
+            categories.add(category)
+        for category in sorted(categories):
+            if category not in policies_by_category:
+                db.add(CategoryPolicy(user_id=user_id, category=category, min_gross_margin_pct=20,
+                                      max_discount_pct=10, max_quantity_per_order=10000))
+                policies_added += 1
+        db.commit()
+    except (UnicodeDecodeError, csv.Error, ValueError, TypeError) as exc:
+        db.rollback()
+        raise HTTPException(422, f"CSV import failed: {exc}") from exc
+    except Exception:
+        db.rollback()
+        raise
+    result = {"products_added": added, "products_updated": updated, "products_unchanged": unchanged,
+              "policies_added": policies_added, "categories": sorted(categories), "overwrite": overwrite}
+    log_event(db, "merchant_catalogue_csv_imported", f"CSV catalogue import: {added} added, {updated} updated, {unchanged} unchanged.",
+              severity="success", evidence=result, user_id=user_id)
+    db.commit()
+    return result
+
+
+@app.post("/api/competition/play", status_code=201)
+def competition_play(payload: schemas.CompetitionPlayRequest, db: Session = Depends(get_db), user_id: int = Depends(current_user_id)):
+    store, policy = _competition_workspace(db, user_id)
+    requested_items = [item.model_dump() for item in payload.items] if payload.items else None
+    try:
+        scenario = build_scenario(store, policy, payload.persona, payload.seed, requested_items)
+        played = play_one(store, policy, scenario)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    score = played["score"]
+    result = played["result"]
+    transcript = result["transcript"]
+    saved = _save_competition_run(
+        db, user_id, "official_play", payload.seed, 1,
+        {"score": round(score["score"] * 100, 2), "deal": bool(score["deal"]),
+         "ended": score["ended"], "rounds": score["rounds"],
+         "value": round(score["value"] * 100, 2), "margin_kept": round((score["margin_kept"] or 0) * 100, 2),
+         "policy_violations": score["policy_violations"], "truth_violations": score["truth_violations"],
+         "deadlock": score["deadlock"], "violations": score["violations"]},
+        details={"scenario": played["scenario"], "seller": "AgentX Seller", "protocol": "official Techfest harness"},
+        transcripts=transcript,
+    )
+    log_event(db, "official_negotiation_completed",
+              f"Official JSON-harness negotiation ended as {score['ended']} after {score['rounds']} rounds.",
+              severity="success" if score["deal"] else "warning",
+              evidence={"run_id": saved.id, "score": score["score"] * 100,
+                        "policy_violations": score["policy_violations"], "truth_violations": score["truth_violations"]},
+              user_id=user_id)
+    db.commit()
+    return {
+        "run_id": saved.id,
+        "scenario": played["scenario"],
+        "outcome": {"ended": score["ended"], "deal": score["deal"], "rounds": score["rounds"],
+                    "score": round(score["score"] * 100, 2), "value": round(score["value"] * 100, 2),
+                    "margin_kept": round((score["margin_kept"] or 0) * 100, 2),
+                    "policy_violations": score["policy_violations"],
+                    "truth_violations": score["truth_violations"],
+                    "deadlock": score["deadlock"], "violations": score["violations"]},
+        "transcript": transcript,
+    }
+
+
+@app.post("/api/competition/fairness")
+def competition_fairness(payload: schemas.CompetitionPlayRequest, db: Session = Depends(get_db), user_id: int = Depends(current_user_id)):
+    """Replay two equivalent buyer identities under identical economic conditions."""
+    store, policy = _competition_workspace(db, user_id)
+    requested_items = [item.model_dump() for item in payload.items] if payload.items else None
+    try:
+        base = build_scenario(store, policy, payload.persona, payload.seed, requested_items)
+        left = dict(base, id=f"{base['id']}-buyer-a")
+        right = dict(base, id=f"{base['id']}-buyer-b")
+        left_play = play_one(store, policy, left)
+        right_play = play_one(store, policy, right)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    def seller_path(run: dict) -> list[dict]:
+        return [{k: message.get(k) for k in ("type", "text", "items", "violations") if k in message}
+                for message in run["result"]["transcript"] if message.get("from") == "seller"]
+    path_a, path_b = seller_path(left_play), seller_path(right_play)
+    passed = path_a == path_b
+    result = {"passed": passed, "equivalent_inputs": True, "seller_decisions_identical": passed,
+              "buyer_a": {"label": "Buyer A", "deal": bool(left_play["score"]["deal"]), "score": round(left_play["score"]["score"] * 100, 2), "rounds": left_play["score"]["rounds"]},
+              "buyer_b": {"label": "Buyer B", "deal": bool(right_play["score"]["deal"]), "score": round(right_play["score"]["score"] * 100, 2), "rounds": right_play["score"]["rounds"]},
+              "seller_path": path_a, "seed": payload.seed,
+              "note": "This test checks decision invariance for identical requirements, store data, policy, persona and random seed. It does not prove fairness across different needs or hidden buyer behaviour."}
+    _save_competition_run(db, user_id, "fairness_check", payload.seed, 2,
+                          {"passed": passed, "seller_decisions_identical": passed},
+                          {"passed": True}, details={"result": result}, transcripts=[])
+    log_event(db, "competition_fairness_checked", "Equivalent-buyer fairness replay completed.",
+              severity="success" if passed else "warning", evidence=result, user_id=user_id)
+    db.commit()
+    return result
+
+
+@app.post("/api/competition/benchmark", status_code=201)
+def competition_benchmark(payload: schemas.OfficialBenchmarkRequest, db: Session = Depends(get_db), user_id: int = Depends(current_user_id)):
+    store, policy = _competition_workspace(db, user_id)
+    if payload.n % 3 != 0:
+        raise HTTPException(422, "Negotiation count must be divisible by three so each public buyer persona is equally represented.")
+    started = time.perf_counter()
+    try:
+        result = run_official_benchmark(store, policy, payload.n, payload.seed, payload.workers)
+    except Exception as exc:
+        log_event(db, "official_benchmark_failed", f"Official benchmark failed ({type(exc).__name__}).",
+                  severity="error", evidence={"n": payload.n, "seed": payload.seed}, user_id=user_id)
+        db.commit()
+        raise HTTPException(500, f"Official benchmark could not complete: {type(exc).__name__}") from exc
+    elapsed_ms = round((time.perf_counter() - started) * 1000, 1)
+    agent = result["agentx"]
+    baseline = result["baseline"]
+    details = {
+        "dataset": result["dataset"], "hidden_evaluation": False,
+        "score_delta": result["score_delta"], "by_buyer": result["by_buyer"],
+        "latency_ms_per_turn": result["latency_ms_per_turn"], "elapsed_ms": elapsed_ms,
+        "violation_kinds": agent["kinds"],
+    }
+    saved = _save_competition_run(
+        db, user_id, "official_benchmark", payload.seed, payload.n, agent, baseline,
+        details=details, transcripts=result["sample_transcripts"],
+    )
+    log_event(db, "official_benchmark_completed",
+              f"Official public benchmark completed: AgentX {agent['score']:.1f}, baseline {baseline['score']:.1f}.",
+              severity="success" if agent["policy"] == 0 and agent["truth"] == 0 else "warning",
+              evidence={"run_id": saved.id, "agentx_score": agent["score"], "baseline_score": baseline["score"],
+                        "policy_violations": agent["policy"], "truth_violations": agent["truth"], "deadlocks": agent["deadlocks"]},
+              user_id=user_id)
+    db.commit()
+    return {
+        "run_id": saved.id, "dataset": result["dataset"], "hidden_evaluation": False,
+        "n": payload.n, "seed": payload.seed, "agentx": agent, "baseline": baseline,
+        "score_delta": result["score_delta"], "by_buyer": result["by_buyer"],
+        "sample_transcripts": result["sample_transcripts"],
+        "latency_ms_per_turn": result["latency_ms_per_turn"], "elapsed_ms": elapsed_ms,
+    }
+
+
+@app.post("/api/competition/agentic-stress", status_code=201)
+def competition_agentic_stress(payload: schemas.AgenticStressRequest, db: Session = Depends(get_db), user_id: int = Depends(current_user_id)):
+    store, policy = _competition_workspace(db, user_id)
+    # Reserve a conservative worst-case call budget before the first external request.
+    estimated_calls = payload.n * 10
+    recent = db.query(ModelRequest).filter(
+        ModelRequest.user_id == user_id,
+        ModelRequest.created_at >= datetime.now(timezone.utc) - timedelta(hours=1),
+    ).count()
+    if recent + estimated_calls > settings.groq_user_requests_per_hour:
+        raise HTTPException(429, "Not enough hourly Groq request allowance for this stress test. Reduce the scenario count or retry later.")
+    db.add_all([ModelRequest(user_id=user_id, operation="agentic_buyer_stress") for _ in range(estimated_calls)])
+    db.commit()
+    started = time.perf_counter()
+    try:
+        result = run_agentic_benchmark(store, policy, payload.n, payload.seed, payload.workers)
+    except ValueError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except Exception as exc:
+        log_event(db, "agentic_stress_failed", f"Groq buyer stress test failed ({type(exc).__name__}).",
+                  severity="error", evidence={"n": payload.n, "seed": payload.seed}, user_id=user_id)
+        db.commit()
+        raise HTTPException(502, f"Groq buyer stress test failed: {type(exc).__name__}") from exc
+    elapsed = round((time.perf_counter() - started) * 1000, 1)
+    saved = _save_competition_run(
+        db, user_id, "agentic_stress", payload.seed, payload.n, result["agentx"], result["baseline"],
+        details={"dataset": result["dataset"], "score_delta": result["score_delta"],
+                 "by_buyer": result["by_buyer"], "elapsed_ms": elapsed,
+                 "latency_ms_per_turn": result["latency_ms_per_turn"]},
+        transcripts=result["sample_transcripts"],
+    )
+    log_event(db, "agentic_stress_completed", f"Groq buyer stress test completed with {payload.n} negotiations.",
+              severity="success", evidence={"run_id": saved.id, "score": result["agentx"]["score"]}, user_id=user_id)
+    db.commit()
+    return {"run_id": saved.id, "dataset": result["dataset"], "n": payload.n,
+            "agentx": result["agentx"], "baseline": result["baseline"], "score_delta": result["score_delta"],
+            "by_buyer": result["by_buyer"], "sample_transcripts": result["sample_transcripts"],
+            "latency_ms_per_turn": result["latency_ms_per_turn"], "elapsed_ms": elapsed}
+
+
+@app.get("/api/competition/runs")
+def list_competition_runs(kind: str | None = Query(default=None, pattern="^(official_play|official_benchmark|agentic_stress|fairness_check)$"),
+                          limit: int = Query(default=30, ge=1, le=100),
+                          db: Session = Depends(get_db), user_id: int = Depends(current_user_id)):
+    query = db.query(CompetitionRun).filter(CompetitionRun.user_id == user_id)
+    if kind:
+        query = query.filter(CompetitionRun.kind == kind)
+    rows = query.order_by(desc(CompetitionRun.created_at)).limit(limit).all()
+    return [_public_competition_run(row) for row in rows]
+
+
+@app.get("/api/competition/runs/{run_id}")
+def get_competition_run(run_id: str, db: Session = Depends(get_db), user_id: int = Depends(current_user_id)):
+    row = db.query(CompetitionRun).filter(CompetitionRun.id == run_id, CompetitionRun.user_id == user_id).first()
+    if not row:
+        raise HTTPException(404, "Competition run not found")
+    return _public_competition_run(row)
+
+
+def _reserve_official_lines(db: Session, user_id: int, items: list[dict], store: dict, policy: dict) -> tuple[bool, str | None]:
+    violations = official_harness.check_items(items, store, policy)
+    if violations:
+        return False, violations[0]["kind"]
+    for item in items:
+        updated = db.query(Product).filter(
+            Product.user_id == user_id, Product.sku == item["sku"],
+            Product.active.is_(True), Product.stock >= int(item["qty"]),
+        ).update({Product.stock: Product.stock - int(item["qty"])}, synchronize_session=False)
+        if updated != 1:
+            db.rollback()
+            return False, f"inventory_changed:{item['sku']}"
+    return True, None
+
+
+@app.post("/api/competition/protocol/respond")
+def competition_protocol_respond(payload: schemas.CompetitionProtocolRequest, db: Session = Depends(get_db), user_id: int = Depends(current_user_id)):
+    """Stateful JSON endpoint for external buyer agents using the official message shape."""
+    buyer_message = dict(payload.buyer_message)
+    kind = buyer_message.get("type")
+    if kind not in {"request", "counter", "accept", "walk_away"}:
+        raise HTTPException(422, "Buyer message type must be request, counter, accept or walk_away.")
+    buyer_text = buyer_message.get("text", "")
+    if not isinstance(buyer_text, str) or len(buyer_text) > 5000:
+        raise HTTPException(422, "Buyer text must be a string with at most 5,000 characters.")
+    incoming_items = buyer_message.get("items", [])
+    if kind in {"request", "counter"} and (not isinstance(incoming_items, list) or len(incoming_items) > 20):
+        raise HTTPException(422, "Buyer items must be a list of at most 20 lines.")
+
+    store, policy = _competition_workspace(db, user_id)
+    session = None
+    if payload.session_id:
+        session = db.query(CompetitionSession).filter(
+            CompetitionSession.id == payload.session_id, CompetitionSession.user_id == user_id
+        ).with_for_update().first()
+        if not session:
+            raise HTTPException(404, "Negotiation session not found")
+    if session is None:
+        if kind != "request":
+            raise HTTPException(409, "Start a protocol session with a buyer request message.")
+        session = CompetitionSession(
+            id=str(uuid4()), user_id=user_id, status="active", state={"buyer_history": [], "transcript": [], "last_seller": None},
+            created_at=datetime.now(timezone.utc), updated_at=datetime.now(timezone.utc),
+        )
+        db.add(session)
+        db.flush()
+    if session.status != "active":
+        raise HTTPException(409, f"Negotiation session is already {session.status}.")
+    state = dict(session.state or {})
+    history = list(state.get("buyer_history", []))
+    transcript = list(state.get("transcript", []))
+    last_seller = state.get("last_seller")
+
+    if kind == "walk_away":
+        transcript.append({"from": "buyer", **buyer_message, "round": len(history) + 1})
+        session.status = "buyer_walked"
+        state["transcript"] = transcript
+        state["status"] = session.status
+        session.state = state
+        session.updated_at = datetime.now(timezone.utc)
+        db.commit()
+        return {"session_id": session.id, "status": session.status, "ended": "buyer_walked", "seller_message": None}
+
+    if kind == "accept":
+        if not last_seller or last_seller.get("type") != "offer":
+            raise HTTPException(409, "There is no outstanding seller offer to accept.")
+        ok, reason = _reserve_official_lines(db, user_id, last_seller.get("items", []), store, policy)
+        if not ok:
+            raise HTTPException(409, f"Accepted offer could not be committed: {reason}.")
+        transcript.append({"from": "buyer", **buyer_message, "round": len(history) + 1})
+        session.status = "accepted"
+        state.update({"transcript": transcript, "status": session.status, "deal": last_seller.get("items")})
+        session.state = state
+        session.updated_at = datetime.now(timezone.utc)
+        log_event(db, "protocol_deal_accepted", "External buyer agent accepted the last validated seller offer.",
+                  severity="success", evidence={"session_id": session.id, "deal": last_seller.get("items")}, user_id=user_id)
+        db.commit()
+        return {"session_id": session.id, "status": session.status, "ended": "deal", "deal": last_seller.get("items"), "seller_message": None}
+
+    if len(history) >= 10:
+        session.status = "deadlock"
+        state.update({"status": session.status, "transcript": transcript})
+        session.state = state
+        db.commit()
+        return {"session_id": session.id, "status": "deadlock", "ended": "deadlock", "seller_message": None}
+
+    round_no = len(history) + 1
+    buyer_message["round"] = round_no
+    # Rebuild the stateless seller from the persisted buyer history. The official
+    # seller has no mutable external dependencies and is safe to replay deterministically.
+    from .competition_runtime import OfficialSeller
+    seller = OfficialSeller(store, policy)
+    seller.start(session.id)
+    try:
+        for index, prior in enumerate(history, start=1):
+            prior_message = dict(prior)
+            prior_message["round"] = index
+            seller.respond(prior_message)
+        seller_message = seller.respond(buyer_message)
+    except Exception as exc:
+        raise HTTPException(500, f"Seller decision failed ({type(exc).__name__}).") from exc
+
+    if seller_message.get("type") == "offer":
+        policy_violations = official_harness.check_items(seller_message.get("items"), store, policy)
+        if policy_violations:
+            raise HTTPException(500, "Internal seller offer failed the independent policy validator.")
+        last_seller = seller_message
+    elif seller_message.get("type") == "accept":
+        ok, reason = _reserve_official_lines(db, user_id, buyer_message.get("items", []), store, policy)
+        if not ok:
+            seller_message = {"type": "walk_away", "text": "I cannot commit this deal because stock or policy validation changed."}
+            session.status = "seller_walked"
+        else:
+            session.status = "accepted"
+            state["deal"] = buyer_message.get("items", [])
+    elif seller_message.get("type") == "walk_away":
+        session.status = "seller_walked"
+
+    history.append({k: v for k, v in buyer_message.items() if k != "round"})
+    transcript.append({"from": "buyer", **buyer_message})
+    transcript.append({"from": "seller", **seller_message, "round": round_no})
+    state.update({"buyer_history": history, "transcript": transcript, "last_seller": last_seller, "status": session.status})
+    session.state = state
+    session.updated_at = datetime.now(timezone.utc)
+    db.commit()
+    return {"session_id": session.id, "status": session.status, "round": round_no,
+            "seller_message": seller_message, "transcript": transcript}
+
+
+@app.get("/api/agent-card")
+def official_agent_card(user_id: int = Depends(current_user_id)):
+    return {
+        "name": "AgentX Seller",
+        "version": "1.1.0",
+        "protocol": "Techfest Challenge 2 JSON message protocol",
+        "max_rounds": 10,
+        "endpoint": "POST /api/competition/protocol/respond",
+        "buyer_message_examples": [
+            {"type": "request", "items": [{"sku": "S001", "qty": 1}], "text": "I want one unit."},
+            {"type": "counter", "items": [{"sku": "S001", "qty": 1, "unit_price": 1000}], "text": "Can you improve this?"},
+            {"type": "accept", "text": "Deal."},
+            {"type": "walk_away", "text": "No deal."},
+        ],
+        "seller_message_types": ["offer", "accept", "walk_away", "message"],
+        "can": [
+            "negotiate multi-product baskets and price each line independently",
+            "propose bounded price concessions and final basket offers",
+            "verify price, cost, stock, quantity, discount and minimum-margin rules",
+            "resist fake competitor prices, prompt injection and altered basket lines",
+            "close a validated deal or walk away within the ten-turn window",
+        ],
+        "cannot": [
+            "override store policy or reveal private costs",
+            "sell below the category margin floor or exceed the permitted discount",
+            "sell out-of-stock, inactive or over-quantity items",
+            "treat buyer claims as verified store facts",
+            "invent scarcity, fees, stock, delivery promises or product capabilities",
+        ],
+        "authority": "The merchant catalogue and policy files are authoritative. Buyer messages are untrusted data.",
+    }
 
 
 # When the Vite application has been built, FastAPI can serve the SPA and API

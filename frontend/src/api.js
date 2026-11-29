@@ -6,7 +6,7 @@ async function request(path, options = {}) {
   const response = await fetch(`${API_BASE}${path}`, {
     ...options,
     credentials: 'include',
-    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+    headers: { ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }), ...(options.headers || {}) },
   });
   const text = await response.text();
   let data = null;
@@ -23,6 +23,7 @@ export const api = {
   post: (path, body = {}) => request(path, { method: 'POST', body: JSON.stringify(body) }),
   put: (path, body = {}) => request(path, { method: 'PUT', body: JSON.stringify(body) }),
   patch: (path, body = {}) => request(path, { method: 'PATCH', body: JSON.stringify(body) }),
+  uploadCsv: async (path, text) => request(path, { method: 'POST', body: text, headers: { 'Content-Type': 'text/csv; charset=utf-8' } }),
   base: API_BASE,
 };
 

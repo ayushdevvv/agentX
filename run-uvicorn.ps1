@@ -23,8 +23,8 @@ if (Get-Command 'py' -ErrorAction SilentlyContinue) {
 
 $Python = Join-Path $Backend '.venv\Scripts\python.exe'
 if (-not (Test-Path (Join-Path $Backend '.env'))) {
-    Copy-Item (Join-Path $Backend '.env.example') (Join-Path $Backend '.env')
-    Write-Host 'Created backend/.env. Add your GROQ_API_KEY to enable GPT-OSS 120B.' -ForegroundColor Yellow
+    Write-Host 'No backend/.env found. Environment variables already set in PowerShell or the hosting platform will be used.' -ForegroundColor DarkGray
+    Write-Host 'For local Groq access only, copy the root .env.example to backend/.env and fill it locally.' -ForegroundColor Yellow
 }
 
 & $Python -m pip install --upgrade pip
@@ -32,7 +32,7 @@ if ($LASTEXITCODE -ne 0) { throw 'pip upgrade failed.' }
 & $Python -m pip install -r (Join-Path $Backend 'requirements.txt')
 if ($LASTEXITCODE -ne 0) { throw 'Backend dependency installation failed.' }
 
-if (-not (Test-Path (Join-Path $Frontend 'node_modules'))) {
+if (-not (Test-Path (Join-Path $Frontend 'node_modules\vite'))) {
     Push-Location $Frontend
     npm install
     if ($LASTEXITCODE -ne 0) { Pop-Location; throw 'Frontend dependency installation failed.' }
