@@ -6,38 +6,3 @@ services:
     buildCommand: bash scripts/render-build.sh
     startCommand: bash scripts/render-start.sh
     healthCheckPath: /health
-    envVars:
-      - key: ENVIRONMENT
-        value: production
-      - key: DATABASE_URL
-        sync: false
-      - key: JWT_SECRET_KEY
-        generateValue: true
-      - key: AUTO_CREATE_SCHEMA
-        value: "false"
-      - key: CORS_ORIGINS
-        value: ""
-      - key: COOKIE_SECURE
-        value: "true"
-      - key: COOKIE_SAMESITE
-        value: lax
-      - key: JWT_ISSUER
-        value: agentx-commerce
-      - key: ACCESS_TOKEN_MINUTES
-        value: "720"
-      - key: MAX_NEGOTIATION_ROUNDS
-        value: "10"
-      - key: GROQ_API_KEY
-        sync: false
-      - key: GROQ_BASE_URL
-        value: https://api.groq.com/openai/v1
-      - key: GROQ_MODEL
-        value: openai/gpt-oss-120b
-      - key: GROQ_REASONING_EFFORT
-        value: low
-      - key: GROQ_TIMEOUT_SECONDS
-        value: "18"
-      - key: GROQ_MAX_RETRIES
-        value: "1"
-      - key: GROQ_USER_REQUESTS_PER_HOUR
-        value: "120"

@@ -59,7 +59,7 @@ Self-service email/password registration and sign-in are included. Email ownersh
 
 AgentX uses the OpenAI Python SDK with Groq's OpenAI-compatible API endpoint. The default model is **`openai/gpt-oss-120b`**.
 
-Configure these values in `backend/.env` locally or as server environment variables in production:
+Configure Groq and runtime settings in a private root `.env` for local development, or as server environment variables in production. The committed `.env.example` intentionally contains variable names only, with every value blank. Do not upload a populated `.env` to Git.
 
 ```dotenv
 GROQ_API_KEY=your_groq_api_key
@@ -79,18 +79,7 @@ References: [Groq OpenAI compatibility](https://console.groq.com/docs/openai) ·
 Prerequisites: Python 3.12 recommended, Node.js 20 or 22, and npm.
 
 1. Extract the repository and open PowerShell in its root.
-2. Create the backend environment file and add your Groq key before starting:
-
-```powershell
-Copy-Item backend/.env.example backend/.env
-```
-
-Edit `backend/.env` and set:
-
-```dotenv
-GROQ_API_KEY=your_groq_api_key
-GROQ_MODEL=openai/gpt-oss-120b
-```
+2. (Optional) Create a private `.env` in the repository root and fill in the values you need. The committed `.env.example` is a blank checklist and is not intended to be copied and run unchanged. You can also set variables directly in PowerShell. For example, set `GROQ_API_KEY` to your own key and `GROQ_MODEL` to `openai/gpt-oss-120b`. The app can run locally with its development defaults even when no `.env` exists.
 
 3. Run the launcher:
 
@@ -98,7 +87,7 @@ GROQ_MODEL=openai/gpt-oss-120b
 .\run-uvicorn.ps1
 ```
 
-The launcher creates `backend/.venv`, installs Python dependencies, installs frontend dependencies, builds Vite with the same-origin `/api` base, applies Alembic migrations, and starts Uvicorn. It creates `backend/.env` from the example automatically if you skipped step 2; in that case, stop the process, add your Groq key and rerun the launcher.
+The launcher creates `backend/.venv`, installs Python dependencies, installs frontend dependencies, builds Vite with the same-origin `/api` base, applies Alembic migrations, and starts Uvicorn. It does not create or overwrite any environment file.
 
 Open `http://127.0.0.1:8000`. The API health endpoint is `/health`. In development, API docs are available at `/docs`.
 
@@ -119,7 +108,7 @@ python -m venv .venv
 # macOS/Linux: source .venv/bin/activate
 python -m pip install --upgrade pip
 pip install -r requirements.txt
-cp .env.example .env  # PowerShell: Copy-Item .env.example .env
+# Optional: create a private root .env and populate it yourself; .env.example is intentionally blank
 python -m alembic upgrade head
 ```
 
@@ -165,7 +154,7 @@ This applies Alembic migrations and starts Uvicorn on Render's `$PORT` with prox
 
 **Health Check Path:** `/health`
 
-Attach a managed Render PostgreSQL database and set `DATABASE_URL` to its internal connection string. The application normalises Render's `postgres://` / `postgresql://` URL schemes to `postgresql+psycopg://`. The `render.yaml` Blueprint requests `DATABASE_URL` and `GROQ_API_KEY` as secrets, generates `JWT_SECRET_KEY`, and sets the GPT-OSS 120B defaults. Use the same-origin frontend/API setup and leave `CORS_ORIGINS` empty unless you intentionally serve the frontend from another HTTPS origin.
+Attach a managed Render PostgreSQL database and set `DATABASE_URL` to its internal connection string. The application normalises Render's `postgres://` / `postgresql://` URL schemes to `postgresql+psycopg://`. The `render.yaml` contains the service build/start configuration only; it does not prefill environment variables or secrets. Add all required values yourself in Render Dashboard → Environment. Use the same-origin frontend/API setup and leave `CORS_ORIGINS` empty unless you intentionally serve the frontend from another HTTPS origin.
 
 ### Required production environment variables
 
@@ -189,7 +178,7 @@ Attach a managed Render PostgreSQL database and set `DATABASE_URL` to its intern
 | `GROQ_USER_REQUESTS_PER_HOUR` | `120` (per-workspace Groq request budget) |
 | `MAX_NEGOTIATION_ROUNDS` | `10` |
 
-Do not upload `.env` files or API keys to Git. Add secrets through Render's environment settings. Keep the frontend and API on the same origin where possible; this allows the HttpOnly `SameSite=Lax` session cookie to work without a cross-site cookie configuration.
+Do not upload populated `.env` files or API keys to Git. Add all environment values and secrets yourself through Render's environment settings. The repository contains only a blank `.env.example` template. Keep the frontend and API on the same origin where possible; this allows the HttpOnly `SameSite=Lax` session cookie to work without a cross-site cookie configuration.
 
 The start command applies migrations before Uvicorn. Migrations are idempotent after the Alembic version table is current. Back up the managed database before deploying schema changes.
 

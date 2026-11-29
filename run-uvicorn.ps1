@@ -22,10 +22,7 @@ if (Get-Command 'py' -ErrorAction SilentlyContinue) {
 }
 
 $Python = Join-Path $Backend '.venv\Scripts\python.exe'
-if (-not (Test-Path (Join-Path $Backend '.env'))) {
-    Copy-Item (Join-Path $Backend '.env.example') (Join-Path $Backend '.env')
-    Write-Host 'Created backend/.env. Add your GROQ_API_KEY to enable GPT-OSS 120B.' -ForegroundColor Yellow
-}
+Write-Host 'Optional: create a private root .env and fill in your own values, or set variables in your shell.' -ForegroundColor DarkGray
 
 & $Python -m pip install --upgrade pip
 if ($LASTEXITCODE -ne 0) { throw 'pip upgrade failed.' }
