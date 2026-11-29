@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Activity, ArrowDown, ArrowUpRight, Bot, CheckCircle2, CircleAlert, Clipboard, Download, FileJson, LoaderCircle, Package, Play, Plus, RefreshCw, Send, ShieldCheck, Sparkles, Trash2 } from 'lucide-react';
+import { Activity, BadgeCheck, Bot, CheckCircle2, CircleAlert, Clipboard, Download, FileJson, LoaderCircle, Package, Play, Plus, RefreshCw, Send, ShieldCheck, Sparkles, Trash2 } from 'lucide-react';
 import { api, formatINR } from '../api';
 
 const PERSONAS = [
@@ -32,13 +32,37 @@ export default function CompetitionArena({ onNotify }) {
   const [catalogueBusy, setCatalogueBusy] = useState(false);
   const [fairness, setFairness] = useState(null);
   const [fairnessLoading, setFairnessLoading] = useState(false);
+  const [workspaceLoading, setWorkspaceLoading] = useState(true);
+  const [workspaceError, setWorkspaceError] = useState('');
 
   const load = async () => {
-    const [m, p] = await Promise.all([api.get('/competition/manifest'), api.get('/products?include_inactive=true')]);
-    setManifest(m); setProducts(p);
-    const first = p.find(x=>x.active && x.stock>0);
-    if (first) setBasket(old=>old.length && old[0].sku ? old : [{sku:first.sku,qty:1}]);
-    if (first) setProtocolText(current=>{try{const parsed=JSON.parse(current);const valid=(parsed.items||[]).some(item=>p.some(product=>product.sku===item.sku));return valid?current:defaultProtocol(first.sku);}catch{return defaultProtocol(first.sku);}});
+    setWorkspaceLoading(true);
+    setWorkspaceError('');
+    try {
+      const [manifestResult, productsResult] = await Promise.allSettled([
+        api.get('/competition/manifest'),
+        api.get('/products?include_inactive=true'),
+      ]);
+      setManifest(manifestResult.status === 'fulfilled' ? manifestResult.value : null);
+      if (productsResult.status === 'rejected') throw productsResult.reason;
+      const catalogue = Array.isArray(productsResult.value)
+        ? productsResult.value
+        : Array.isArray(productsResult.value?.products) ? productsResult.value.products : null;
+      if (!catalogue) throw new Error('The products API returned an unexpected response. Reload the workspace and try again.');
+      setProducts(catalogue);
+      const first = catalogue.find(x=>x.active && x.stock>0);
+      if (first) setBasket(old=>old.length && old[0].sku ? old : [{sku:first.sku,qty:1}]);
+      if (first) setProtocolText(current=>{try{const parsed=JSON.parse(current);const valid=(parsed.items||[]).some(item=>catalogue.some(product=>product.sku===item.sku));return valid?current:defaultProtocol(first.sku);}catch{return defaultProtocol(first.sku);}});
+      if (manifestResult.status === 'rejected') {
+        setWorkspaceError(`Catalogue loaded, but competition status could not be fetched: ${manifestResult.reason?.message || 'Unknown API error'}`);
+      }
+    } catch (error) {
+      const message = error?.message || 'Unable to load competition data.';
+      setWorkspaceError(message);
+      throw error;
+    } finally {
+      setWorkspaceLoading(false);
+    }
   };
   useEffect(()=>{load().catch(e=>onNotify(e.message,'error'));},[]);
   const usableProducts = products.filter(p=>p.active && p.stock>0 && (!productSearch || `${p.name} ${p.sku} ${p.category}`.toLowerCase().includes(productSearch.toLowerCase())));
@@ -88,7 +112,9 @@ export default function CompetitionArena({ onNotify }) {
       <div className="competition-stat"><span>MAXIMUM ROUNDS</span><strong>10</strong><small>Protocol enforced by seller engine</small></div>
       <div className="competition-stat"><span>GROQ BUYER STRESS</span><strong>{manifest?.groq_buyer_stress_available?'Ready':'Not configured'}</strong><small>{manifest?.groq_buyer_stress_available?'LLM buyers can be invoked':'Configure GROQ_API_KEY on Render'}</small></div>
     </section>
-    {!products.length && <section className="catalogue-import-callout"><div className="catalogue-callout-icon"><Package size={21}/></div><div><strong>Load the official competition catalogue</strong><p>Import the supplied 100-product store and category policies into your private merchant workspace. Existing SKUs and policies are preserved.</p></div><button className="primary-button" onClick={importCatalogue} disabled={catalogueBusy}><Download size={16}/>{catalogueBusy?'Importing…':'Import official data'}</button></section>}
+    {workspaceError && <section className="competition-load-error" role="alert"><div><strong>Competition data needs attention</strong><p>{workspaceError}</p></div><button className="outline-button small" onClick={()=>load().catch(e=>onNotify(e.message,'error'))} disabled={workspaceLoading}><RefreshCw size={14}/>{workspaceLoading?'Retrying…':'Retry data load'}</button></section>}
+    {workspaceLoading && <section className="competition-loading-panel panel"><LoaderCircle size={20}/><div><strong>Loading your merchant workspace</strong><p>Fetching catalogue, stock and competition configuration.</p></div></section>}
+    {!workspaceLoading && !products.length && <section className="catalogue-import-callout"><div className="catalogue-callout-icon"><Package size={21}/></div><div><strong>Load the official competition catalogue</strong><p>Import the supplied 100-product store and category policies into your private merchant workspace. Existing SKUs and policies are preserved.</p></div><button className="primary-button" onClick={importCatalogue} disabled={catalogueBusy}><Download size={16}/>{catalogueBusy?'Importing…':'Import official data'}</button></section>}
     <div className="competition-tabs" role="tablist"><button className={tab==='scenario'?'active':''} onClick={()=>setTab('scenario')}><Play size={15}/> Buyer scenario lab</button><button className={tab==='protocol'?'active':''} onClick={()=>setTab('protocol')}><FileJson size={15}/> External JSON protocol</button></div>
     {tab==='scenario' ? <><div className="competition-layout">
       <section className="panel competition-config"><div className="panel-heading"><div><div className="eyebrow">PUBLIC BUYER SCENARIO</div><h2>Configure a negotiation</h2><p>Uses the official buyer classes and evaluator scoring rules.</p></div><span className="official-chip"><BadgeCheck size={13}/> OFFICIAL HARNESS</span></div>

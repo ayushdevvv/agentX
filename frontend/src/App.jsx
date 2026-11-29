@@ -17,6 +17,7 @@ import StorePolicies from './pages/StorePolicies.jsx';
 import AuthModal from './components/AuthModal.jsx';
 import LandingPage from './pages/LandingPage.jsx';
 import CompetitionArena from './pages/CompetitionArena.jsx';
+import PageErrorBoundary from './components/PageErrorBoundary.jsx';
 
 const navigation = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard, group: 'WORKSPACE' },
@@ -136,7 +137,7 @@ export default function App() {
             <p>Create an account to connect your catalogue, configure margin and discount policies, and run private negotiations with AgentX. Your workspace data is isolated from other merchants.</p>
             <div className="claim-actions"><button className="primary-button" onClick={() => openAuth('register')}>Create account <ArrowRight size={15}/></button><button className="outline-button" onClick={() => openAuth('login')}>Sign in</button></div>
             <div className="claim-foot"><ShieldCheck size={14}/> No shared store data. Each account owns its catalogue, policies, negotiations and audit history.</div>
-          </section> : <>
+          </section> : <PageErrorBoundary key={page} pageName={current?.[0] || page} onBack={() => setPage('overview')}>
             {page === 'overview' && <Dashboard onNavigate={setPage} onNotify={notify} refreshKey={refreshKey}/>}
             {page === 'arena' && <NegotiationArena onNotify={notify} onRefresh={refresh}/> }
             {page === 'compete' && <CompetitionArena onNotify={notify}/>}
@@ -145,7 +146,7 @@ export default function App() {
             {page === 'security' && <SecurityLab onNotify={notify}/>}
             {page === 'benchmark' && <BenchmarkCentre onNotify={notify}/>}
             {page === 'store' && <StorePolicies onNotify={notify}/>}
-          </>}
+          </PageErrorBoundary>}
           <footer className="app-footer"><span>AgentX Commerce</span><span>Model the future. Verify the offer. Protect the deal.</span><span>v1.0.0</span></footer>
         </div>
       </main>
