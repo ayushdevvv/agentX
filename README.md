@@ -238,3 +238,7 @@ The Techfest Challenge 2 brief supplied for this project describes `store.csv`, 
 - Accepted base-product deals reserve stock with a conditional database update. Optional bundle suggestions are not reserved until a separate order/fulfilment flow is implemented.
 - This repository implements negotiation and inventory reservation, not payments, delivery orchestration, invoicing or order fulfilment.
 - Public launch should add email verification, password recovery and any required merchant roles before onboarding external customers.
+
+## Vercel frontend with Render API
+
+For a Vercel-hosted frontend with the FastAPI service on Render, deploy the included Vercel rewrite configuration and follow [the proxy/auth setup](docs/VERCEL_PROXY_AUTH_SETUP.md). Production frontend requests use same-origin `/api` so HttpOnly sessions remain first-party.
