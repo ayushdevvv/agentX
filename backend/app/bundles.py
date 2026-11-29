@@ -1,12 +1,12 @@
 from .engine import validate_line
 
 
-def build_bundle_options(db, anchor_product, anchor_policy, quantity: int, limit: int = 5) -> list[dict]:
+def build_bundle_options(db, anchor_product, anchor_policy, quantity: int, limit: int = 5, user_id: int | None = None) -> list[dict]:
     """Generate explicit multi-line offers. Every line is independently checked."""
     if db is None:
         return []
     from .models import Product, CategoryPolicy
-    products = db.query(Product).filter(Product.active == True, Product.id != anchor_product.id, Product.stock >= quantity).all()
+    products = db.query(Product).filter(Product.user_id == user_id, Product.active.is_(True), Product.id != anchor_product.id, Product.stock >= quantity).all()
     anchor_tags = set(anchor_product.tags or [])
     ranked = sorted(products, key=lambda p: (
         0 if anchor_tags.intersection(set(p.tags or [])) else 1,
@@ -15,7 +15,7 @@ def build_bundle_options(db, anchor_product, anchor_policy, quantity: int, limit
     ))
     results = []
     for addon in ranked[:limit]:
-        addon_policy = db.query(CategoryPolicy).filter(CategoryPolicy.category == addon.category).first()
+        addon_policy = db.query(CategoryPolicy).filter(CategoryPolicy.user_id == user_id, CategoryPolicy.category == addon.category).first()
         if not addon_policy:
             continue
         anchor_price = max(anchor_product.unit_cost / (1 - anchor_policy.min_gross_margin_pct / 100),

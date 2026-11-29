@@ -10,6 +10,8 @@ __pycache__/
 venv/
 node_modules/
 dist/
+!frontend/dist/
+!frontend/dist/**
 *.db
 *.sqlite3
 *.log

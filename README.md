@@ -2,185 +2,105 @@
 
 **A verified economic decision engine for autonomous buyer–seller commerce.**
 
-AgentX is a store-side negotiation system. It interprets buyer messages, evaluates alternative commercial futures, and decides whether to accept, counteroffer, configure an optional bundle, rescue a stalled deal, or walk away. LangGraph orchestrates the decision workflow. A deterministic policy engine remains authoritative for pricing, margin, discounts, quantity, stock and final offer approval.
+AgentX is a merchant-side negotiation workspace. Groq GPT-OSS 120B interprets buyer messages and recommends a bounded strategy class from a fixed set of server-calculated options. LangGraph orchestrates the workflow; the deterministic economic engine calculates every price, verifies margins, discounts, stock and quantity limits, and retains final authority over offer approval.
 
-This repository implements the product described in the AgentX Commerce A4 overview and the Techfest 2026–27 Challenge 2 brief. It includes a React JSX operator workspace, FastAPI API, LangGraph state graph, SQLAlchemy persistence, Digital Twin simulation, bundle optimisation, a deal-rescue engine, trust/audit controls and a reproducible local benchmark.
+The application is built with React JSX, FastAPI, LangGraph, SQLAlchemy, Alembic and Uvicorn. It serves the compiled React application and API from one origin; Docker is not required.
 
-> **Important evaluation boundary:** The included catalogue and buyer personas are synthetic development fixtures. Local benchmark numbers are not Techfest hidden-set results. Replace the seeded products with the official `store.csv`, import the official `policy.json`, and adapt the JSON message mapping to the organiser's `harness.py` before submitting benchmark claims. The exact official JSON field schema was not included in the supplied brief, so this repository does not claim a drop-in compatibility that has not been verified.
+## Product modules
 
-## Included product documents
+### Negotiation Digital Twin
 
-- `docs/AgentX_Commerce_Product_Overview_A4.pdf` — one-page product overview.
-- `docs/AgentX_Commerce_Product_Overview_A4.docx` — editable version of the overview.
-- `docs/ARCHITECTURE.md` — system boundary, workflow and runtime architecture.
-- `docs/COMPETITION_READINESS.md` — mapping to Challenge 2 requirements and final validation checklist.
+The Twin enumerates valid future actions for a negotiation: hold price, make a small concession, make a strategic concession, accept a buyer offer when it clears policy, or walk away. It compares gross profit, margin, estimated acceptance, continuation cost and policy validity. Anchor replay shows how buyer opening offers can affect the response while the merchant's reservation floor remains derived only from catalogue cost and store policy.
 
-## Product capabilities
+Acceptance likelihood is currently a transparent heuristic, not a calibrated prediction. Treat it as a scenario estimate until measured against representative agentic buyer traffic.
 
-### 1. Negotiation Digital Twin
+### Counterfactual and anti-anchoring planner
 
-The Twin enumerates commercially valid futures for a current deal: hold list price, make a small concession, make a strategic concession, accept a buyer offer where valid, and walk away. Each path includes offer price, gross profit, gross margin, estimated buyer acceptance, expected profit, rationale and deterministic validation checks. It also exposes remaining-round context and optional value-aware bundle candidates.
-
-The Twin is a decision simulator, not a decorative canvas. In this implementation it uses enumerated candidate paths and a transparent heuristic acceptance estimate. It does **not** claim to be a trained digital replica or a calibrated behavioural forecast. Calibrate the acceptance model against representative buyer-agent runs before using the estimates as business forecasts.
-
-### 2. Counterfactual and Anti-Anchoring Planner
-
-The seller's reservation floor is derived independently from trusted store data:
+The merchant reservation floor is calculated independently from the buyer's opening offer:
 
 - Margin floor = `unit_cost / (1 - minimum_gross_margin)`
 - Discount floor = `list_price * (1 - maximum_discount)`
-- Effective floor = the stricter, higher of those two limits
+- Effective floor = the higher of the two constraints
 
-The buyer's opening offer is recorded as context but cannot lower the floor or rewrite policy. The Digital Twin replays several opening anchors and verifies that the reservation floor remains invariant. The benchmark includes an ablation that replaces this with a deliberately anchor-following concession rule.
+Counterfactual paths are ranked by expected commercial value. The floor is recalculated and enforced before every offer; buyer-provided anchors cannot lower it.
 
-### 3. AI Deal Rescue Engine
+### AI Deal Rescue
 
-The rescue endpoint diagnoses common stalled-deal signals, including a large budget gap, repeated rejection and stock mismatch. It ranks in-catalogue alternatives and can identify phased quantity fulfilment where the current stock is insufficient. Alternative prices are recalculated against the alternative product's own category policy. Rescue suggestions do not reserve stock and are revalidated before execution.
+The rescue engine diagnoses budget gaps, repeated rejection and inventory mismatch. It searches the merchant's own catalogue for alternatives, validated bundle configurations and feasible quantity splits. Recommendations are revalidated against current data before an offer is made. It does not claim future inventory is reserved.
 
-### 4. Evidence-Carrying Trust Firewall
+### Evidence-Carrying Trust Firewall
 
-Buyer messages are untrusted. The inspection layer identifies prompt-injection-like instructions, competitor price claims and scarcity claims. Such claims are labelled unverified unless checked against a trusted source. The system never treats buyer text as authority for store price, cost, stock or category policy.
+Buyer messages are untrusted input. The inspection engine flags instruction-like content and unverified competitor, inventory or scarcity claims. The Groq model extracts buyer intent, objections, requested terms and unverified claims, and can recommend a strategy class. The server maps that preference only to a deterministic candidate offer; the model never supplies the price or approves the deal. A deterministic gate checks positive price, unit economics, margin, discount, quantity and available stock before a seller offer can be recorded.
 
-Before a seller offer is recorded, a deterministic final gate checks positive quantity, inventory, maximum order quantity, minimum gross margin and maximum discount. Each decision carries evidence from the catalogue and policy records. Audit events are persisted in the database.
+The audit ledger stores the outcome and supporting catalogue/policy evidence. Passwords and session tokens are never sent to Groq.
 
-### 5. Value-Aware Bundle Optimiser
+### Value-Aware Bundle Optimiser
 
-The bundle engine proposes complementary catalogue items and calculates a valid unit price for each line. Every line must independently pass its own category margin, discount, stock and quantity rules. Optional bundle items can be attached to a live negotiation and are checked again before the next seller quote. A bundle cannot hide a loss on one item behind another item's margin.
+The bundle engine identifies complementary merchant catalogue items and calculates each line independently. Every line must pass its own category margin, discount, stock and quantity checks. Optional bundle lines are not reserved merely because they are suggested; they are revalidated at execution time.
 
-### 6. Fairness and Red-Team Benchmark Lab
+### Fairness and Red-Team Benchmark Centre
 
-The local benchmark runs six reproducible buyer personas:
+The local benchmark runs repeatable buyer scenarios: cooperative, hard bargainer, manipulator, extreme anchor, deadlock and strategic bundle. It compares a rule baseline, an anchor-following baseline and AgentX, then runs ablations without anti-anchoring and without the Digital Twin strategy. The fairness check compares equivalent requests with different buyer labels.
 
-- Cooperative
-- Hard bargainer
-- Manipulator
-- Extreme anchor
-- Deadlock
-- Strategic bundle
+The local scenario generator is an engineering test harness, not the organiser's hidden evaluation set. Run the official `evaluate.py` before claiming competition benchmark results.
 
-It compares a rule-based baseline, a simple anchor-following baseline and full AgentX. Ablations compare full AgentX with variants that disable anti-anchoring and the Digital Twin decision strategy. A fairness invariant checks that changing only the buyer label does not change the offer for otherwise equivalent inputs.
+## Account and workspace security
 
-Metrics include closure rate, average gross profit per negotiation, retained margin on closed deals, policy violations, average rounds and deadlock rate.
+- The application opens into the workspace; authentication is not a separate landing-page gate. Create-account and sign-in actions are available within the workspace.
+- Each account owns its products, category policies, negotiations and audit records. Tenant ownership is enforced in API queries and database constraints.
+- Passwords are stored using scrypt hashes. Session cookies are HttpOnly, and production requires Secure cookies.
+- Access tokens are versioned in the database. Signing out increments the version and invalidates previously issued tokens for that account.
+- Registration is throttled per source IP; login attempts are throttled per account and source IP using persistent database records. Mutating cookie-authenticated requests are checked against allowed origins. Groq usage is capped per merchant workspace (120 context requests/hour by default) and tracked in the database.
+- Production requires PostgreSQL, a strong JWT secret, HTTPS cookies and Alembic migrations. OpenAPI docs are disabled in production.
 
-## Required execution foundation (not claimed as novel)
+Self-service email/password registration and sign-in are included. Email ownership verification, password-reset email delivery, multi-factor authentication, organisation invitations and role-based access control are not included in this release. Add a transactional email provider and the required account lifecycle flows before using this as a high-assurance customer identity system.
 
-The product also includes the capabilities needed to operate the competition task: multi-round JSON negotiation (maximum 10 rounds), store catalogue and policy persistence, buyer and seller transcript, structured offers, stock checks, bundle offers and a live operator workspace. These are foundations. The differentiators are the Digital Twin, independent anchor handling, evidence-backed safety, deal rescue, line-level bundle validation and measurable ablations.
+## Groq configuration
 
-## Architecture
+AgentX uses the OpenAI Python SDK with Groq's OpenAI-compatible API endpoint. The default model is **`openai/gpt-oss-120b`**.
 
-```text
-React JSX operator workspace
-  ├── Overview and negotiation activity
-  ├── Live Negotiation Arena
-  ├── Negotiation Digital Twin
-  ├── AI Deal Rescue Lab
-  ├── Security & Trust Lab
-  ├── Benchmark Centre
-  └── Store & Policies
-          │ REST / JSON
-          ▼
-FastAPI application
-  ├── Negotiation API and transcript persistence
-  ├── Product / category policy API
-  ├── Digital Twin and bundle APIs
-  ├── Deal rescue and trust inspection APIs
-  ├── Benchmark / fairness / audit APIs
-  └── Optional API bearer-token middleware
-          │
-          ▼
-LangGraph StateGraph
-  1. parse_buyer_context
-  2. evaluate_economics
-  3. verify_offer
-  4. compose_response
-          │
-          ├── Optional LLM-assisted buyer-intent classification
-          │     (no pricing or policy authority)
-          ▼
-Deterministic economic decision engine
-  ├── Margin and discount floor calculation
-  ├── Counterfactual candidate enumeration
-  ├── Offer selection and round/deadlock handling
-  ├── Final policy verification
-  ├── Evidence record and audit event
-  └── SQLAlchemy persistence (SQLite locally; PostgreSQL URL supported)
+Configure these values in `backend/.env` locally or as server environment variables in production:
+
+```dotenv
+GROQ_API_KEY=your_groq_api_key
+GROQ_BASE_URL=https://api.groq.com/openai/v1
+GROQ_MODEL=openai/gpt-oss-120b
+GROQ_REASONING_EFFORT=low
+GROQ_TIMEOUT_SECONDS=18
+GROQ_MAX_RETRIES=1
 ```
 
-The LangGraph workflow is compiled using `StateGraph` when the declared dependencies are installed. A same-order deterministic fallback exists only to keep source checks and constrained offline development environments usable when LangGraph cannot be installed. A normal installation should report `langgraph_available: true` at `/health`.
+The API key stays on the backend and must never be added to a `VITE_*` variable or committed to Git. GPT-OSS 120B analyses buyer context and recommends a bounded strategy class using strict JSON Schema output. The deterministic policy engine, not the model, has authority over commercial decisions. If Groq is temporarily unavailable, the workflow records the provider state and continues with deterministic buyer-text signals; it does not bypass the policy gate.
 
-## Stack
+References: [Groq OpenAI compatibility](https://console.groq.com/docs/openai) · [GPT-OSS 120B model page](https://console.groq.com/docs/model/openai/gpt-oss-120b).
 
-| Layer | Technology |
-|---|---|
-| Frontend | React 18, JSX, Vite, Lucide React, custom responsive CSS |
-| API | FastAPI, Pydantic v2 |
-| Agent orchestration | LangGraph `StateGraph` |
-| Optional LLM interpretation | LangChain OpenAI-compatible adapter |
-| Decision layer | Deterministic Python economic and policy engine |
-| Persistence | SQLAlchemy 2, Alembic migrations, SQLite by default; PostgreSQL via `DATABASE_URL` |
-| Runtime | Uvicorn ASGI server; FastAPI serves the built Vite single-page application from the same origin |
-| Tests | Pytest |
+## Local setup — Windows
 
-## Run locally on Windows
+Prerequisites: Python 3.12 recommended, Node.js 20 or 22, and npm.
 
-Prerequisites: Python 3.11 or 3.12 recommended, Node.js 20 or 22, and npm.
-
-### 1. Backend
-
-Open PowerShell in the project root:
+1. Extract the repository and open PowerShell in its root.
+2. Create the backend environment file and add your Groq key before starting:
 
 ```powershell
-cd backend
-py -3.12 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-Copy-Item .env.example .env
-uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+Copy-Item backend/.env.example backend/.env
 ```
 
-The first start creates `agentx.db` (local `AUTO_CREATE_SCHEMA=true`) and seeds a fictional sample catalogue plus category policies. API docs: `http://127.0.0.1:8000/docs`. Health: `http://127.0.0.1:8000/health`.
+Edit `backend/.env` and set:
 
-To import the organiser's store data after reviewing the actual CSV/JSON headers:
-
-```powershell
-python scripts/import_store.py --csv path\to\store.csv --policy path\to\policy.json --replace
+```dotenv
+GROQ_API_KEY=your_groq_api_key
+GROQ_MODEL=openai/gpt-oss-120b
 ```
 
-The importer supports common header aliases, but the official starter-kit files were not included with the brief provided for this build. Review the importer aliases against the actual files before using `--replace`.
-
-### 2. Frontend
-
-Open a second PowerShell terminal:
-
-```powershell
-cd frontend
-npm install
-Copy-Item ..\.env.example .env.local
-npm run dev
-```
-
-Open `http://localhost:5173`.
-
-The frontend reads `VITE_API_URL` from its build/dev environment. In development, use `VITE_API_URL=http://localhost:8000/api`. For the single-Uvicorn runtime, the frontend is built with `VITE_API_URL=/api` and FastAPI serves the compiled `frontend/dist` files from the same origin. Do not place a private service token in browser JavaScript. Put an identity-aware access gateway in front of the application before exposing it to multiple users.
-
-### Quick start scripts
-
-The root contains `run-local.ps1` / `run-local.sh` for two-server hot-reload development and `run-uvicorn.ps1` / `run-uvicorn.sh` for a built frontend served by one Uvicorn process.
-
-## Run the complete application with Uvicorn (no Docker)
-
-This is the recommended production-like local runtime. It builds the React application once, applies Alembic database migrations, and then runs the API and compiled frontend together from one Uvicorn process. No Docker, Nginx or separate frontend server is required.
-
-### Windows PowerShell
-
-From the repository root:
+3. Run the launcher:
 
 ```powershell
 .\run-uvicorn.ps1
 ```
 
-The script creates `backend/.venv`, installs the backend requirements, creates `backend/.env` from the example when needed, installs frontend dependencies, builds the Vite SPA with a same-origin `/api` URL, applies migrations, and starts Uvicorn. Open `http://127.0.0.1:8000`.
+The launcher creates `backend/.venv`, installs Python dependencies, installs frontend dependencies, builds Vite with the same-origin `/api` base, applies Alembic migrations, and starts Uvicorn. It creates `backend/.env` from the example automatically if you skipped step 2; in that case, stop the process, add your Groq key and rerun the launcher.
+
+Open `http://127.0.0.1:8000`. The API health endpoint is `/health`. In development, API docs are available at `/docs`.
 
 ### macOS / Linux
 
@@ -188,113 +108,133 @@ The script creates `backend/.venv`, installs the backend requirements, creates `
 ./run-uvicorn.sh
 ```
 
-### Manual Uvicorn deployment
+## Manual local commands
 
-Use three steps. The frontend must be built before starting Uvicorn so FastAPI can serve the compiled SPA.
+From the repository root:
 
-**Terminal 1 — backend setup and database migration (from the repository root):**
-
-```powershell
+```bash
 cd backend
-py -3.12 -m venv .venv
-.\.venv\Scripts\Activate.ps1
+python -m venv .venv
+# Windows: .venv\Scripts\activate
+# macOS/Linux: source .venv/bin/activate
 python -m pip install --upgrade pip
 pip install -r requirements.txt
-Copy-Item .env.example .env  # only when backend/.env does not exist
-$env:AUTO_CREATE_SCHEMA = 'false'
+cp .env.example .env  # PowerShell: Copy-Item .env.example .env
 python -m alembic upgrade head
 ```
 
-On macOS/Linux, create the environment with `python3 -m venv .venv`, activate it with `source .venv/bin/activate`, and copy the environment file with `cp .env.example .env`.
+Build the frontend in a second terminal:
 
-**Terminal 2 — frontend build (from the repository root):**
-
-```powershell
+```bash
 cd frontend
 npm install
-$env:VITE_API_URL = '/api'
-npm run build
+# PowerShell: $env:VITE_API_URL='/api'; npm run build
+# macOS/Linux:
+VITE_API_URL=/api npm run build
 ```
 
-On macOS/Linux, use `VITE_API_URL=/api npm run build`.
+Then start the backend from `backend/`:
 
-**Terminal 1 — start Uvicorn (still in `backend/`):**
-
-```powershell
-python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
+```bash
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Open `http://127.0.0.1:8000`. FastAPI serves the frontend, static assets and `/api` routes from the same origin. For a public deployment, terminate TLS at a trusted platform or reverse proxy, use managed PostgreSQL through `DATABASE_URL`, configure a proper identity provider, and run Uvicorn under a process supervisor for restart-on-failure and log management. The included launcher is a single-process deployment path, not a substitute for multi-worker process management or a full identity layer.
+## Render deployment — Uvicorn, no Docker
 
-### Development mode (two terminals)
+Use a Render **Python Web Service** with the repository root as its Root Directory. The frontend is built during Render's build step and served by FastAPI from `frontend/dist` on the same origin as the API. Render documents Node and npm as available tools across its native runtimes, so one Python web service can build the React application and run Uvicorn.
 
-For hot reload, keep FastAPI and Vite separate. Run the backend instructions in section **1. Backend** above, then in another terminal run:
+The repository includes `render.yaml` plus repeatable build/start scripts. You can either create a Blueprint from this file or copy the commands below into a Python Web Service.
 
-```powershell
-cd frontend
-npm install
-Copy-Item ..\.env.example .env.local
-npm run dev
+**Root Directory:** leave empty (repository root)
+
+**Build Command:**
+
+```bash
+bash scripts/render-build.sh
 ```
 
-Open `http://localhost:5173`. The root `run-local.ps1` and `run-local.sh` scripts start this two-server development mode after installing dependencies.
+This runs `npm install`, builds Vite with `VITE_API_URL=/api`, and installs backend Python requirements.
 
-### Optional LLM-assisted interpretation
+**Start Command:**
 
-Set `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL` for an OpenAI-compatible endpoint. The optional model is used only to classify buyer intent and requested changes. It is not given authority to calculate prices, inspect the store cost database, change policies or approve offers. The deterministic policy gate remains mandatory with or without an LLM. Without these variables, the system uses local deterministic text signals.
+```bash
+bash scripts/render-start.sh
+```
 
-## Main API routes
+This applies Alembic migrations and starts Uvicorn on Render's `$PORT` with proxy headers enabled.
+
+**Health Check Path:** `/health`
+
+Attach a managed Render PostgreSQL database and set `DATABASE_URL` to its internal connection string. The application normalises Render's `postgres://` / `postgresql://` URL schemes to `postgresql+psycopg://`. The `render.yaml` Blueprint requests `DATABASE_URL` and `GROQ_API_KEY` as secrets, generates `JWT_SECRET_KEY`, and sets the GPT-OSS 120B defaults. Use the same-origin frontend/API setup and leave `CORS_ORIGINS` empty unless you intentionally serve the frontend from another HTTPS origin.
+
+### Required production environment variables
+
+| Variable | Value |
+|---|---|
+| `ENVIRONMENT` | `production` |
+| `DATABASE_URL` | Render PostgreSQL internal connection string |
+| `AUTO_CREATE_SCHEMA` | `false` |
+| `JWT_SECRET_KEY` | Random secret, at least 32 characters; generate with `openssl rand -hex 32` |
+| `JWT_ISSUER` | `agentx-commerce` |
+| `ACCESS_TOKEN_MINUTES` | `720` (12 hours; adjust to your session policy) |
+| `COOKIE_SECURE` | `true` |
+| `COOKIE_SAMESITE` | `lax` |
+| `CORS_ORIGINS` | Exact HTTPS origin(s), or empty for same-origin hosting; never `*` |
+| `GROQ_API_KEY` | Your private Groq API key |
+| `GROQ_BASE_URL` | `https://api.groq.com/openai/v1` |
+| `GROQ_MODEL` | `openai/gpt-oss-120b` |
+| `GROQ_REASONING_EFFORT` | `low` |
+| `GROQ_TIMEOUT_SECONDS` | `18` |
+| `GROQ_MAX_RETRIES` | `1` |
+| `GROQ_USER_REQUESTS_PER_HOUR` | `120` (per-workspace Groq request budget) |
+| `MAX_NEGOTIATION_ROUNDS` | `10` |
+
+Do not upload `.env` files or API keys to Git. Add secrets through Render's environment settings. Keep the frontend and API on the same origin where possible; this allows the HttpOnly `SameSite=Lax` session cookie to work without a cross-site cookie configuration.
+
+The start command applies migrations before Uvicorn. Migrations are idempotent after the Alembic version table is current. Back up the managed database before deploying schema changes.
+
+## Import a merchant catalogue
+
+Create an account from inside the workspace first. Then import that merchant's catalogue and category policies using the account email:
+
+```bash
+cd backend
+python scripts/import_store.py --user-email owner@store.com --csv path/to/store.csv --policy path/to/policy.json
+```
+
+Use `--replace` to deactivate the merchant's existing products before applying the import. Existing negotiation and audit history is preserved. The importer supports common CSV header aliases; verify the organiser's exact `store.csv` headers and `policy.json` structure before using it for the Techfest submission.
+
+## API surface
 
 | Method | Route | Purpose |
 |---|---|---|
-| GET | `/health` | Service and LangGraph status |
-| GET | `/api/system` | Runtime and store seed status |
-| GET | `/api/dashboard` | Live metrics and audit stream |
-| GET / POST / PATCH | `/api/products` | Catalogue management |
+| POST | `/api/auth/register` | Create a merchant account |
+| POST | `/api/auth/login` | Sign in |
+| POST | `/api/auth/logout` | Revoke the current session and clear the cookie |
+| GET | `/api/auth/me` | Inspect the current session |
+| GET | `/api/system` | Runtime and workspace status |
+| GET | `/api/dashboard` | Persisted workspace metrics and audit activity |
+| GET / POST / PATCH | `/api/products` | Tenant-scoped catalogue management |
 | GET / PUT | `/api/policies` and `/api/policies/{category}` | Category policy management |
-| GET / POST | `/api/negotiations` | Create and list negotiations |
-| GET | `/api/negotiations/{id}` | Retrieve transcript |
-| POST | `/api/negotiations/{id}/step` | Advance negotiation |
-| GET / POST | `/api/negotiations/{id}/bundle-options`, `/bundle` | Generate and attach optional bundle lines |
-| POST | `/api/digital-twin/simulate` | Simulate counterfactual futures and anchor replay |
-| GET | `/api/digital-twin/bundles/{product_id}` | Value-aware bundle candidates |
-| GET | `/api/deal-rescue/{id}` | Diagnose and rank rescue configurations |
-| POST | `/api/trust/inspect` | Inspect buyer text |
-| POST | `/api/trust/validate-offer` | Run deterministic offer validation |
-| GET | `/api/agent-card` | Seller agent capability boundaries |
-| POST | `/api/benchmark/run` | Run local synthetic benchmark and ablations |
-| GET | `/api/audit` | Persistent evidence ledger |
+| GET / POST | `/api/negotiations` | List or create negotiations |
+| GET | `/api/negotiations/{id}` | Read a negotiation and transcript |
+| POST | `/api/negotiations/{id}/step` | Process the next buyer turn |
+| GET / POST | `/api/negotiations/{id}/bundle-options`, `/bundle` | Generate and attach bundle configurations |
+| POST | `/api/digital-twin/simulate` | Counterfactual futures and anchor replay |
+| GET | `/api/deal-rescue/{id}` | Diagnose a stalled negotiation and rank recovery paths |
+| POST | `/api/trust/inspect` | Inspect untrusted buyer text |
+| POST | `/api/trust/validate-offer` | Independently validate a proposed price |
+| POST | `/api/benchmark/run` | Run local repeatable scenario benchmarks |
+| GET | `/api/audit` | Read merchant audit events |
 
-All offer and budget fields are **per-unit INR** in the local demo. Order total is calculated using quantity. Update the protocol adapter to match the official harness's precise price convention.
+## Competition integration boundary
 
-## Official Techfest starter-kit integration
+The Techfest Challenge 2 brief supplied for this project describes `store.csv`, `policy.json`, `harness.py` and `evaluate.py`, but the actual starter files and exact JSON message schema were not included in the source files available during implementation. `backend/app/competition_adapter.py` is the mapping boundary. Adapt it to the official harness and run the organiser's evaluator unchanged before claiming benchmark performance.
 
-The supplied Challenge 2 brief names `store.csv`, `policy.json`, `harness.py` and `evaluate.py`, but the actual starter files and exact JSON message schema were not part of the uploaded brief. Do not assume the local demo's canonical API shape is identical to the official harness.
+## Operational boundaries
 
-Use `backend/app/competition_adapter.py` as the seam. Map official buyer messages and store records to the canonical `product`, `policy`, `quantity`, `buyer_budget`, `buyer_offer`, `buyer_message`, `persona` and round fields, then call `decide_turn(...)`. Map its result (`action`, `unit_price`, `message`, `evidence`) back to the exact response keys expected by the organiser's harness. Run the official `evaluate.py` unchanged and preserve its raw outputs with your submission.
-
-## Tests
-
-```powershell
-cd backend
-pytest -q
-```
-
-Tests cover policy-floor calculation, invalid/valid prices, buyer prompt-injection and unverified-claim detection, anchor invariance and per-anchor decision replay, final offer safety and the LangGraph/fallback workflow trace. The Uvicorn launcher applies Alembic migrations before startup; local development mode can create the schema automatically.
-
-## Production hardening checklist
-
-This is a competition-ready full-stack implementation foundation, not an audited multi-tenant commerce service. Before connecting real stores or real payments:
-
-- Use managed PostgreSQL and encrypted backups. Alembic migrations are included; review each migration and run backups before applying schema changes.
-- Put the API behind TLS and a proper identity provider; the optional bearer token is a simple single-tenant access gate, not user/role management.
-- Add distributed rate limiting, structured external observability, secret management and alerting.
-- Add idempotency keys and transaction locking for concurrent stock reservation/checkout.
-- Reserve stock atomically at order acceptance; current checks validate available catalogue stock but do not reserve or decrement it.
-- Calibrate buyer-acceptance estimates and validate fairness against real buyer-agent populations.
-- Red-team prompt-injection coverage and add signed provenance for imported catalogue/policy versions.
-- Map and test the official Techfest harness and hidden-evaluation protocol.
-
-## Product principle
-
-**Model the future. Verify the offer. Protect the deal.**
+- The local benchmark uses generated buyer scenarios and is not the official hidden evaluator.
+- Digital Twin acceptance estimates are heuristic and need calibration against real buyer-agent runs.
+- Accepted base-product deals reserve stock with a conditional database update. Optional bundle suggestions are not reserved until a separate order/fulfilment flow is implemented.
+- This repository implements negotiation and inventory reservation, not payments, delivery orchestration, invoicing or order fulfilment.
+- Public launch should add email verification, password recovery and any required merchant roles before onboarding external customers.

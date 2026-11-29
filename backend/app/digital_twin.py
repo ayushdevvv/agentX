@@ -4,7 +4,7 @@ from .bundles import build_bundle_options
 
 def simulate_future(product, policy, quantity: int, budget: float | None, buyer_offer: float | None,
                     persona: str, round_number: int = 1, opening_anchors: list[float] | None = None,
-                    previous_rejections: int = 0, db=None) -> dict:
+                    previous_rejections: int = 0, db=None, user_id: int | None = None) -> dict:
     paths = build_counterfactuals(product, policy, quantity, budget, buyer_offer, persona, round_number, previous_rejections)
     anchor_trials = []
     anchors = opening_anchors or [product.unit_price * 0.55, product.unit_price * 0.75, product.unit_price * 0.9]
@@ -30,7 +30,7 @@ def simulate_future(product, policy, quantity: int, budget: float | None, buyer_
             "anchor_effect_on_floor": 0.0,
             "interpretation": "The opening offer may change the rational response when it is policy-valid, but cannot change the store-derived reservation floor.",
         })
-    bundles = build_bundle_options(db, product, policy, quantity) if db is not None else []
+    bundles = build_bundle_options(db, product, policy, quantity, user_id=user_id) if db is not None else []
     valid_paths = [p for p in paths if p["policy_valid"]]
     best = valid_paths[0] if valid_paths else None
     return {

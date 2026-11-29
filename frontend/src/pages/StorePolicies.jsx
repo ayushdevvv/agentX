@@ -28,6 +28,6 @@ export default function StorePolicies({ onNotify }) {
         <div className="catalogue-table"><div className="catalogue-head"><span>PRODUCT</span><span>PRICE / UNIT</span><span>UNIT COST</span><span>STOCK</span><span>STATUS</span></div>{products.map((p) => <div className={`catalogue-row ${!p.active ? 'inactive' : ''}`} key={p.id}><div className="product-name-cell"><span className="product-thumb"><Package size={16}/></span><div><strong>{p.name}</strong><small>{p.sku} · {p.category}</small></div></div><strong>{formatINR(p.unit_price)}</strong><span>{formatINR(p.unit_cost)}</span><span>{p.stock}</span><button className={`catalogue-status ${p.active ? 'active' : 'inactive'}`} onClick={() => toggleActive(p)}>{p.active ? 'Active' : 'Archived'}</button></div>)}</div>
       </section>
     </div>
-    <div className="data-footnote"><CircleHelp size={14}/> Demo catalogue records are seeded sample data. Replace them with the official store.csv before competition evaluation. Keep SKU, cost and stock data authoritative and versioned.</div>
+    <div className="data-footnote"><CircleHelp size={14}/> Your catalogue is the authoritative source for price, cost and stock. Keep these records current before starting a negotiation.</div>
   </div>;
 }

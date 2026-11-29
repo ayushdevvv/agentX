@@ -1,10 +1,11 @@
-fastapi==0.165.0
+fastapi>=0.115,<1
 uvicorn[standard]>=0.34,<1
-SQLAlchemy==2.1.9
+SQLAlchemy>=2.0.45,<2.1
 alembic>=1.15,<2
-pydantic==2.14.4
-langgraph==1.2.24
-langchain-core==1.8.5
-langchain-openai==1.8.5
+pydantic>=2.10,<3
+langgraph>=1.0,<2
+langchain-core>=1.2,<2
+openai>=2.10,<3
 python-dotenv>=1,<2
 psycopg[binary]>=3.2,<4
+PyJWT[crypto]>=2.10,<3

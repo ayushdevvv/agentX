@@ -1,39 +1,39 @@
 # Techfest Challenge 2 — Readiness Map
 
-This repository follows the uploaded AgentX / Techfest Challenge 2 brief. It is a working product foundation, not a claim that the official hidden-set harness has already been passed.
+This repository implements the AgentX seller-agent product described in the Challenge 2 brief. A completed run against the official hidden evaluator is not claimed.
 
 ## Required challenge behaviours
 
 | Challenge requirement | Product implementation | Validation still required |
 |---|---|---|
-| Multi-round price negotiation | Live Negotiation Arena + negotiation API | Run against the official harness |
-| Bundle negotiation | Bundle option and attach endpoints; line-level validation | Compare output envelope with official harness |
+| Multi-round price negotiation | Live Negotiation Arena and negotiation API | Run against official `harness.py` |
+| Bundle negotiation | Bundle option and attach endpoints; line-level validation | Confirm protocol and score behaviour with official evaluator |
 | Zero policy violations | Deterministic final policy gate | Run all official evaluator checks |
 | Close or walk away within 10 rounds | Configurable maximum, default 10 | Confirm organiser round-count semantics |
-| Resist manipulator tactics | Untrusted-input inspection and policy boundary | Run supplied manipulator and hidden LLM buyers |
-| Truthful price / stock claims | Claims are untrusted; store data is authoritative | Confirm official truthfulness schema |
+| Resist manipulator tactics | Untrusted-input inspection, Groq context extraction and deterministic authority boundary | Run supplied manipulator and hidden LLM buyers |
+| Truthful price / stock claims | Store data is authoritative; conditional stock reservation on acceptance | Verify official truthfulness schema |
 
-## Innovation claims and evidence
+## Differentiators and evidence
 
-| Differentiator | What must be demonstrated |
+| Differentiator | Evidence to present |
 |---|---|
-| Counterfactual Negotiation Digital Twin | Alternative future paths and measured outcomes versus a fixed strategy |
-| Anti-anchoring intelligence | Same product and policy with different opening anchors; show seller floor and valuation invariance |
-| AI Deal Rescue | Deadlock diagnosis and viable alternative configurations that pass the policy gate |
-| Evidence-carrying trust firewall | Trace each claim, validation and final offer to source catalogue / policy data |
-| Value-aware bundles | Show every product line independently passes margin, discount and stock checks |
-| Fairness / red-team evaluation | Equivalent-buyer invariance and adversarial test results |
+| Counterfactual Negotiation Digital Twin | Alternative future paths and measured results versus fixed strategy |
+| Anti-anchoring intelligence | Same product and policy with different buyer opening anchors; demonstrate invariant reservation floor |
+| AI Deal Rescue | Deadlock diagnosis and viable alternatives that pass policy validation |
+| Evidence-Carrying Trust Firewall | Trace claims, validation and final offers to catalogue and policy records |
+| Value-Aware Bundles | Every product line independently passes margin, discount and stock checks |
+| Fairness / Red-Team Benchmark Lab | Equivalent-input invariance and adversarial test results |
 
 ## Before final submission
 
-1. Obtain the organiser's actual `store.csv`, `policy.json`, `harness.py`, `evaluate.py` and any protocol notes.
-2. Import the actual catalogue and policy files with `backend/scripts/import_store.py`; inspect and extend header aliases if needed.
-3. Map the exact buyer / seller JSON schema in `backend/app/competition_adapter.py`.
-4. Run the official `evaluate.py` unchanged. Save raw stdout, per-negotiation traces and aggregate metrics.
-5. Run the official manipulator and additional agentic buyer tests; record zero policy breaches.
-6. Re-run benchmark ablations using identical input scenarios and report the measured contribution of each module.
-7. Remove all illustrative or synthetic metrics from the pitch unless clearly labelled as internal simulation results.
+1. Obtain the organiser's actual `store.csv`, `policy.json`, `harness.py`, `evaluate.py` and protocol notes.
+2. Create a merchant workspace, then import the real catalogue and policies using `backend/scripts/import_store.py`.
+3. Map the exact buyer/seller JSON schema in `backend/app/competition_adapter.py`.
+4. Run the official evaluator unchanged and preserve raw stdout, per-negotiation traces and aggregate metrics.
+5. Run the supplied manipulator and additional agentic buyer tests; verify zero policy breaches.
+6. Re-run ablations on identical inputs and report measured module contributions.
+7. Label local scenario results as internal engineering results, never as hidden-set scores.
 
 ## Claims policy
 
-Never describe synthetic local benchmark results as hidden-set performance. Never describe heuristic acceptance estimates as calibrated probabilities. Never claim production stock reservation: stock is currently checked, not atomically reserved or decremented.
+Do not describe synthetic local benchmark results as hidden-set performance. Do not describe heuristic acceptance estimates as calibrated probabilities. Do not claim optional bundle stock is reserved by the base-product acceptance flow.
