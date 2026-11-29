@@ -70,3 +70,49 @@ def test_benchmark_labels_synthetic_dataset_and_reports_ablation():
     assert "without_anti_anchoring" in result["ablations"]
     assert "without_digital_twin" in result["ablations"]
     assert result["fairness_check"]["passed"]
+
+
+def test_digital_twin_models_partial_stock_without_claiming_unavailable_units():
+    from app.digital_twin import simulate_with_inventory
+    product, policy = fixture()
+    result = simulate_with_inventory(product, policy, 25, 95000, 85000, "cooperative")
+
+    assert result["inventory"]["requested_quantity"] == 25
+    assert result["inventory"]["available_stock"] == 20
+    assert result["inventory"]["fulfillable_quantity"] == 20
+    assert result["inventory"]["stock_shortfall"] == 5
+    assert result["inventory"]["status"] == "partial_stock"
+    assert result["current_state"]["quantity"] == 20
+    assert result["current_state"]["requested_quantity"] == 25
+    assert result["recommendation"]["quantity"] == 20
+    assert all(path["policy_valid"] for path in result["paths"])
+    assert all(
+        next(check for check in path["checks"] if check["code"] == "INVENTORY")["passed"]
+        for path in result["paths"]
+    )
+
+
+def test_digital_twin_respects_per_order_limit_during_planning():
+    from app.digital_twin import simulate_with_inventory
+    product, policy = fixture()
+    policy.max_quantity_per_order = 3
+    result = simulate_with_inventory(product, policy, 5, 95000, 85000, "cooperative")
+
+    assert result["inventory"]["fulfillable_quantity"] == 3
+    assert result["inventory"]["order_limit_shortfall"] == 2
+    assert result["inventory"]["status"] == "partial_order_limit"
+    assert all(path["policy_valid"] for path in result["paths"])
+
+
+def test_digital_twin_returns_walk_away_when_stock_is_zero():
+    from app.digital_twin import simulate_with_inventory
+    product, policy = fixture()
+    product.stock = 0
+    result = simulate_with_inventory(product, policy, 2, 95000, 85000, "cooperative")
+
+    assert result["inventory"]["status"] == "out_of_stock"
+    assert result["inventory"]["fulfillable_quantity"] == 0
+    assert result["recommendation"]["action"] == "walk_away"
+    assert result["recommendation"]["unit_price"] is None
+    assert result["paths"] == []
+    assert all(not anchor["inventory_valid"] for anchor in result["anchor_sensitivity"])

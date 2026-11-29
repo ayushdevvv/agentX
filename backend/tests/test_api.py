@@ -344,3 +344,55 @@ def test_official_seller_respects_additional_merchant_quantity_cap():
         if message.get("from") == "seller" and message.get("type") == "offer":
             assert all(line["qty"] <= 2 for line in message["items"])
     assert result["score"]["policy_violations"] == 0
+
+
+def test_digital_twin_plans_demand_above_stock_without_exceeding_inventory(client):
+    create_account(client)
+    product = create_product(client)  # fixture stock is 5
+    response = client.post(
+        "/api/digital-twin/simulate",
+        json={
+            "product_id": product["id"],
+            "quantity": 9,
+            "buyer_budget": 84000,
+            "buyer_offer": 76000,
+            "buyer_persona": "cooperative",
+        },
+        headers=SAME_ORIGIN,
+    )
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert result["inventory"]["requested_quantity"] == 9
+    assert result["inventory"]["available_stock"] == 5
+    assert result["inventory"]["fulfillable_quantity"] == 5
+    assert result["inventory"]["stock_shortfall"] == 4
+    assert result["current_state"]["quantity"] == 5
+    assert all(path["policy_valid"] for path in result["paths"])
+
+
+def test_digital_twin_zero_stock_returns_no_executable_offer(client):
+    create_account(client)
+    product = create_product(client)
+    client.patch(f"/api/products/{product['id']}", json={"stock": 0}, headers=SAME_ORIGIN)
+    response = client.post(
+        "/api/digital-twin/simulate",
+        json={"product_id": product["id"], "quantity": 1, "buyer_budget": 84000},
+        headers=SAME_ORIGIN,
+    )
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert result["inventory"]["status"] == "out_of_stock"
+    assert result["paths"] == []
+    assert result["recommendation"]["action"] == "walk_away"
+
+
+def test_digital_twin_bundle_lookup_reports_partial_stock_instead_of_422(client):
+    create_account(client)
+    product = create_product(client)
+    response = client.get(f"/api/digital-twin/bundles/{product['id']}?quantity=12")
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert result["requested_quantity"] == 12
+    assert result["available_stock"] == 5
+    assert result["fulfillable_quantity"] == 5
+    assert result["unfulfillable_quantity"] == 7

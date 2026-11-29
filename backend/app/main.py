@@ -28,7 +28,7 @@ from .auth import (hash_password, verify_password, create_access_token, decode_a
                    set_session_cookie, clear_session_cookie, current_user_id, _DUMMY_PASSWORD_HASH)
 from .workflow import run_negotiation_workflow, LANGGRAPH_AVAILABLE
 from .engine import safe_floor, validate_line, inspect_buyer_text
-from .digital_twin import simulate_future
+from .digital_twin import simulate_future, simulate_with_inventory
 from .bundles import build_bundle_options
 from .rescue import build_rescue_options
 from .benchmark import run_benchmark, buyer_profile
@@ -577,15 +577,20 @@ def digital_twin(payload: schemas.SimulationRequest, db: Session = Depends(get_d
         if not payload.product_id: raise HTTPException(422, "product_id or negotiation_id is required")
         product, policy = get_product_policy(db, payload.product_id, user_id)
         qty, budget, offer, persona, round_no = payload.quantity, payload.buyer_budget, payload.buyer_offer, payload.buyer_persona, 1
-    if qty > product.stock: raise HTTPException(422, "Requested quantity exceeds current stock")
-    return simulate_future(product, policy, qty, budget, offer, persona, round_no, payload.opening_anchors, db=db, user_id=user_id)
+    # Digital Twin is a planning tool, not a sale. It may model demand above current
+    # inventory, but prices only the quantity that is actually fulfillable now.
+    return simulate_with_inventory(product, policy, qty, budget, offer, persona, round_no,
+                                   payload.opening_anchors, db=db, user_id=user_id)
 
 
 @app.get("/api/digital-twin/bundles/{product_id}")
 def bundle_options(product_id: int, quantity: int = Query(default=1, ge=1), db: Session = Depends(get_db), user_id: int = Depends(current_user_id)):
     product, policy = get_product_policy(db, product_id, user_id)
-    if quantity > product.stock: raise HTTPException(422, "Quantity exceeds stock")
-    return {"product_id": product_id, "options": build_bundle_options(db, product, policy, quantity, user_id=user_id)}
+    fulfillable = min(quantity, max(0, int(product.stock or 0)), max(0, int(policy.max_quantity_per_order or 0)))
+    options = build_bundle_options(db, product, policy, fulfillable, user_id=user_id) if fulfillable > 0 else []
+    return {"product_id": product_id, "requested_quantity": quantity,
+            "available_stock": max(0, int(product.stock or 0)), "fulfillable_quantity": fulfillable,
+            "unfulfillable_quantity": quantity - fulfillable, "options": options}
 
 
 @app.get("/api/deal-rescue/{negotiation_id}")

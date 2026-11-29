@@ -68,3 +68,31 @@ button,input,select,textarea{font-family:inherit}
 .page-render-error-copy pre{white-space:pre-wrap;word-break:break-word;background:#f6f7fa;padding:12px;border-radius:10px;color:#9e4850}
 .page-render-error-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
 @media(max-width:760px){.competition-load-error{align-items:flex-start;flex-direction:column}.page-render-error{padding:19px;flex-direction:column}}
+
+/* Inventory-aware Digital Twin states */
+.twin-planning-label{display:inline-flex;align-items:center;padding:7px 10px;border:1px solid #e6e5ff;border-radius:999px;background:#f7f6ff;color:#6964e8;font-size:8px;font-weight:800;letter-spacing:.65px;white-space:nowrap}
+.field-hint{display:block;margin-top:5px;color:#8a96aa;font-size:8px;line-height:1.45}
+.twin-inventory-notice{display:flex;align-items:flex-start;gap:12px;padding:14px 16px;border:1px solid;border-radius:13px;background:#fff;box-shadow:var(--shadow)}
+.twin-inventory-notice.success{border-color:#d8eee4;background:#f8fdfb}
+.twin-inventory-notice.warning{border-color:#f4e5cb;background:#fffaf2}
+.twin-inventory-notice.danger{border-color:#f3dada;background:#fff8f7}
+.twin-inventory-icon{height:34px;width:34px;display:grid;place-items:center;border-radius:10px;flex:0 0 34px}
+.twin-inventory-notice.success .twin-inventory-icon{background:#e8f8f0;color:#129a70}
+.twin-inventory-notice.warning .twin-inventory-icon{background:#fff0d9;color:#bd7a25}
+.twin-inventory-notice.danger .twin-inventory-icon{background:#fde9e8;color:#cb555b}
+.twin-inventory-copy{flex:1;min-width:0}
+.twin-inventory-copy>strong{display:block;color:#273550;font:700 11px Manrope,sans-serif;margin:1px 0 5px}
+.twin-inventory-copy p{margin:0;color:#65738c;font-size:9px;line-height:1.6}
+.twin-inventory-copy small{display:block;margin-top:5px;color:#8b7754;font-size:8px;line-height:1.5}
+.twin-inventory-chip{padding:6px 9px;border-radius:999px;font-size:7px;letter-spacing:.7px;font-weight:800;white-space:nowrap}
+.twin-inventory-chip.success{background:#eaf8f1;color:#118d68}.twin-inventory-chip.warning{background:#fff0d8;color:#a66d20}.twin-inventory-chip.danger{background:#fde9e8;color:#c14e55}
+.twin-state-message{padding:22px;border:1px dashed #dfe4ef;border-radius:11px;background:#fafbfe;color:#52617b;font-size:11px;line-height:1.6}
+.twin-state-message strong{display:block;color:#24314b;font:700 13px Manrope,sans-serif;margin-bottom:5px}
+.twin-state-message p{margin:0 0 10px;color:#8995aa;font-size:10px}
+.twin-state-message.error{border-color:#f1dada;background:#fff9f8;color:#b84b52}
+.twin-no-paths{display:flex;align-items:flex-start;gap:11px;padding:18px;margin-top:18px;border:1px solid #f1dfdf;border-radius:11px;background:#fff9f8;color:#c0545a}
+.twin-no-paths svg{flex:0 0 auto}
+.twin-no-paths strong{display:block;color:#8f3e45;font:700 11px Manrope,sans-serif;margin-bottom:5px}
+.twin-no-paths p{margin:0;color:#9b7477;font-size:9px;line-height:1.6}
+.valid-pill.blocked{background:#fff4f3;border-color:#f3dedd;color:#c25358}
+@media(max-width:720px){.twin-planning-label{display:none}.twin-inventory-notice{flex-wrap:wrap}.twin-inventory-chip{margin-left:46px}.twin-inventory-copy{flex-basis:calc(100% - 48px)}.field-hint{font-size:8px}}

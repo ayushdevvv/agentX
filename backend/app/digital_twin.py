@@ -48,3 +48,86 @@ def simulate_future(product, policy, quantity: int, budget: float | None, buyer_
         "bundle_options": bundles,
         "method": "Enumerated, policy-filtered futures with heuristic acceptance estimates; not a learned forecast.",
     }
+
+
+def simulate_with_inventory(product, policy, requested_quantity: int, budget: float | None, buyer_offer: float | None,
+                            persona: str, round_number: int = 1, opening_anchors: list[float] | None = None,
+                            previous_rejections: int = 0, db=None, user_id: int | None = None) -> dict:
+    """Run a planning simulation without confusing demand with executable inventory.
+
+    The requested quantity may exceed current stock or the store's per-order limit.
+    In that case the Twin models only the quantity that could safely be fulfilled now,
+    and reports the remainder explicitly. This is a simulation only; it never reserves
+    inventory or authorises a sale.
+    """
+    requested = max(1, int(requested_quantity))
+    available = max(0, int(product.stock or 0))
+    order_limit = max(0, int(policy.max_quantity_per_order or 0))
+    fulfillable = min(requested, available, order_limit)
+    stock_shortfall = max(0, requested - available)
+    policy_shortfall = max(0, min(requested, available) - order_limit)
+
+    if fulfillable > 0:
+        result = simulate_future(
+            product, policy, fulfillable, budget, buyer_offer, persona, round_number,
+            opening_anchors, previous_rejections, db=db, user_id=user_id,
+        )
+    else:
+        floor = safe_floor(product, policy)
+        anchors = opening_anchors or [product.unit_price * 0.55, product.unit_price * 0.75, product.unit_price * 0.9]
+        anchor_trials = [{
+            "buyer_anchor": round(float(anchor), 2),
+            "seller_reservation_floor": floor,
+            "recommended_action": "walk_away",
+            "recommended_unit_price": None,
+            "policy_valid": False,
+            "inventory_valid": False,
+            "policy_floor_unchanged": True,
+            "anchor_effect_on_floor": 0.0,
+            "interpretation": "No units are available to fulfil now; the buyer anchor cannot override inventory."
+        } for anchor in anchors[:8]]
+        result = {
+            "current_state": {
+                "product_id": product.id, "product_name": product.name,
+                "quantity": 0, "requested_quantity": requested,
+                "list_price": product.unit_price, "unit_cost": product.unit_cost,
+                "buyer_budget": budget, "buyer_offer": buyer_offer,
+                "round": round_number, "remaining_rounds": max(0, 10 - round_number),
+            },
+            "recommendation": {
+                "action": "walk_away", "unit_price": None,
+                "expected_profit_estimate": 0, "acceptance_estimate": 0,
+                "confidence_label": "not applicable; no current inventory",
+                "reason": "No units are currently available. Restock or revise the requested fulfilment date before making an offer.",
+            },
+            "paths": [], "anchor_sensitivity": anchor_trials, "bundle_options": [],
+            "method": "Inventory-constrained planning. No executable price paths exist while current stock is zero.",
+        }
+
+    result["current_state"]["requested_quantity"] = requested
+    result["inventory"] = {
+        "requested_quantity": requested,
+        "available_stock": available,
+        "max_quantity_per_order": order_limit,
+        "fulfillable_quantity": fulfillable,
+        "stock_shortfall": stock_shortfall,
+        "order_limit_shortfall": policy_shortfall,
+        "unfulfillable_quantity": requested - fulfillable,
+        "full_quantity_available": fulfillable == requested,
+        "status": (
+            "available" if fulfillable == requested else
+            "out_of_stock" if fulfillable == 0 else
+            "partial_stock_and_order_limit" if stock_shortfall and policy_shortfall else
+            "partial_stock" if stock_shortfall else
+            "partial_order_limit"
+        ),
+        "simulation_scope": "Only fulfillable_quantity is priced and evaluated. The unfulfillable remainder is not offered, reserved, or represented as available.",
+    }
+    if fulfillable > 0:
+        result["current_state"]["quantity"] = fulfillable
+        result["recommendation"]["quantity"] = fulfillable
+        result["recommendation"]["reason"] = result["recommendation"].get("reason") or (
+            "Recommendation applies only to currently fulfillable inventory."
+            if fulfillable < requested else "Full requested quantity is currently fulfillable."
+        )
+    return result
