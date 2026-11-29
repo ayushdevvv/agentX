@@ -10,7 +10,10 @@ command -v npm >/dev/null 2>&1 || { echo 'Node.js and npm are required.' >&2; ex
 if [[ ! -d "$BACKEND/.venv" ]]; then python3 -m venv "$BACKEND/.venv"; fi
 PYTHON="$BACKEND/.venv/bin/python"
 
-echo 'Optional: create a private root .env and fill in your own values, or export variables in your shell.'
+if [[ ! -f "$BACKEND/.env" ]]; then
+  cp "$BACKEND/.env.example" "$BACKEND/.env"
+  echo 'Created backend/.env. Add GROQ_API_KEY to enable GPT-OSS 120B.'
+fi
 
 "$PYTHON" -m pip install --upgrade pip
 "$PYTHON" -m pip install -r "$BACKEND/requirements.txt"

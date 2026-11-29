@@ -28,10 +28,10 @@ def client(monkeypatch):
         finally:
             db.close()
 
-    main.app.dependency_overrides[main.get_db] = override_db
+    main.fastapi_app.dependency_overrides[main.get_db] = override_db
     with TestClient(main.app) as test_client:
         yield test_client
-    main.app.dependency_overrides.clear()
+    main.fastapi_app.dependency_overrides.clear()
     Base.metadata.drop_all(bind=test_engine)
     test_engine.dispose()
 
@@ -243,3 +243,30 @@ def test_groq_workspace_hourly_budget_is_enforced(client, monkeypatch):
     assert first.status_code == 201, first.text
     second = client.post("/api/negotiations", json=payload, headers=SAME_ORIGIN)
     assert second.status_code == 429
+
+
+def test_cors_headers_are_present_on_unhandled_500_responses():
+    from fastapi import FastAPI
+    from fastapi.middleware.cors import CORSMiddleware
+
+    broken_api = FastAPI()
+
+    @broken_api.get("/explode")
+    def explode():
+        raise RuntimeError("simulated backend failure")
+
+    wrapped = CORSMiddleware(
+        app=broken_api,
+        allow_origins=["https://agentxnavkalp.vercel.app"],
+        allow_credentials=True,
+        allow_methods=["GET"],
+        allow_headers=["Content-Type"],
+    )
+    with TestClient(wrapped, raise_server_exceptions=False) as test_client:
+        response = test_client.get(
+            "/explode",
+            headers={"Origin": "https://agentxnavkalp.vercel.app"},
+        )
+    assert response.status_code == 500
+    assert response.headers["access-control-allow-origin"] == "https://agentxnavkalp.vercel.app"
+    assert response.headers["access-control-allow-credentials"] == "true"
