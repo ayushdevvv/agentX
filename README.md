@@ -49,6 +49,8 @@ An optional Groq-powered agentic-buyer stress test uses the same official harnes
 
 Enumerates valid future seller actions such as holding price, making a small or strategic concession, accepting a compliant buyer offer, offering a permitted bundle or walking away. It compares gross profit, estimated acceptance, continuation cost and policy validity. Anchor replay demonstrates how an opening offer may affect the strategy while the merchant reservation floor remains independent of that anchor.
 
+The Twin is also demand-planning aware: a requested scenario quantity may exceed live stock or the category's per-order limit without failing the simulation. It reports requested quantity, current stock, policy limit, immediately fulfillable quantity and the shortfall separately. Price paths and bundle options are calculated only for the quantity that can actually be fulfilled now. If stock is zero, it returns a clear walk-away result with no executable price paths. The Twin never reserves stock or converts a planning scenario into a sale; the live negotiation gate remains authoritative.
+
 ### Counterfactual and anti-anchoring intelligence
 
 The seller calculates its price floor from store economics and policy before interpreting the buyer's offer:

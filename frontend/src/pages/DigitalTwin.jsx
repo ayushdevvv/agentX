@@ -29,6 +29,117 @@ function createForm(product) {
   };
 }
 
+// Visual only: circular gauge for an acceptance estimate between 0 and 1.
+function AcceptRing({ value, dark, large }) {
+  const share = Math.max(0, Math.min(1, Number(value) || 0));
+  const radius = 16;
+  const circumference = 2 * Math.PI * radius;
+  const classes = 'ring' + (dark ? ' on-dark' : '') + (large ? ' large' : '');
+  return (
+    <div className={classes} role="img" aria-label={`${Math.round(share * 100)} percent estimated acceptance`}>
+      <svg viewBox="0 0 40 40">
+        <circle className="ring-bg" cx="20" cy="20" r={radius} />
+        <circle className="ring-fg" cx="20" cy="20" r={radius} strokeDasharray={`${circumference * share} ${circumference}`} />
+      </svg>
+      <span className="ring-label">{Math.round(share * 100)}%</span>
+    </div>
+  );
+}
+
+function shorten(text, limit) {
+  const value = String(text || '');
+  return value.length > limit ? value.slice(0, limit - 1) + '…' : value;
+}
+
+// Visual only: animated decision graph. Clicking a node uses the same setter as the cards below it.
+function TwinGraph({ result, activePath, onSelect }) {
+  const paths = result.paths || [];
+  const count = paths.length;
+  const width = 640;
+  const rootW = 250;
+  const rootH = 84;
+  const rootX = width / 2;
+  const rootY = 26;
+  const nodeY = 172;
+  const nodeH = 138;
+  const height = count ? nodeY + nodeH + 28 : rootY + rootH + 30;
+  const slot = (width - 40) / Math.max(count, 1);
+  const nodeW = Math.min(200, Math.floor(slot) - 14);
+  const state = result.current_state || {};
+  const units = result.inventory?.fulfillable_quantity || 0;
+  const requested = result.inventory?.requested_quantity || 0;
+
+  function edgePath(centerX) {
+    const startY = rootY + rootH;
+    return `M ${rootX} ${startY} C ${rootX} ${startY + 62}, ${centerX} ${nodeY - 62}, ${centerX} ${nodeY}`;
+  }
+
+  return (
+    <div className="twin-graph">
+      <div className="twin-graph-scroll">
+        <svg viewBox={`0 0 ${width} ${height}`} role="group" aria-label="Counterfactual decision graph">
+          {paths.map(function (path, index) {
+            const centerX = 20 + slot * (index + 0.5);
+            const isActive = activePath === path.id;
+            const edgeClass = 'tg-edge' + (isActive ? ' active' : '') + (!path.policy_valid ? ' blocked' : '');
+            return (
+              <g key={`edge-${path.id}`}>
+                <path className={edgeClass} d={edgePath(centerX)} />
+                {isActive && <path className="tg-flow" d={edgePath(centerX)} />}
+              </g>
+            );
+          })}
+
+          <rect className="tg-root-halo" x={rootX - rootW / 2 - 10} y={rootY - 10} width={rootW + 20} height={rootH + 20} rx="30" />
+          <rect className="tg-root-box" x={rootX - rootW / 2} y={rootY} width={rootW} height={rootH} rx="22" />
+          <text className="tg-root-label" x={rootX} y={rootY + 25}>{`SCENARIO · ROUND ${state.round ?? ''}`}</text>
+          <text className="tg-root-price" x={rootX} y={rootY + 53}>{formatINR(state.list_price)}</text>
+          <text className="tg-root-meta" x={rootX} y={rootY + 72}>{`${units} of ${requested} units modelled`}</text>
+
+          {paths.map(function (path, index) {
+            const centerX = 20 + slot * (index + 0.5);
+            const left = centerX - nodeW / 2;
+            const isActive = activePath === path.id;
+            const nodeClass = 'tg-node' + (isActive ? ' selected' : '') + (!path.policy_valid ? ' blocked' : '') + (index === 0 && path.policy_valid ? ' best' : '');
+            const rank = (index === 0 ? 'RECOMMENDED' : `RANK ${index + 1}`) + (!path.policy_valid ? ' · BLOCKED' : '');
+            const accept = Math.max(0, Math.min(1, Number(path.acceptance_estimate) || 0));
+            const barWidth = nodeW - 44;
+            return (
+              <g
+                key={`node-${path.id}`}
+                className={nodeClass}
+                role="button"
+                tabIndex={0}
+                aria-label={`${path.action.replaceAll('_', ' ')} at ${formatINR(path.unit_price)} per unit`}
+                onClick={function () { onSelect(path.id); }}
+                onKeyDown={function (event) { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onSelect(path.id); } }}
+              >
+                <rect className="tg-node-box" x={left} y={nodeY} width={nodeW} height={nodeH} rx="20" />
+                <rect className="tg-node-accent" x={left + 22} y={nodeY} width={nodeW - 44} height="4" rx="2" />
+                <circle className="tg-dot" cx={centerX} cy={nodeY} r="5" />
+                <text className="tg-rank" x={centerX} y={nodeY + 30}>{rank}</text>
+                <text className="tg-action" x={centerX} y={nodeY + 54}>{shorten(path.action.replaceAll('_', ' '), 20)}</text>
+                <text className="tg-price" x={centerX} y={nodeY + 82}>{formatINR(path.unit_price)}</text>
+                <text className="tg-meta" x={centerX} y={nodeY + 103}>{`${Math.round(accept * 100)}% accept · ${formatINR(path.expected_profit)} EV`}</text>
+                <rect className="tg-bar-bg" x={centerX - barWidth / 2} y={nodeY + 116} width={barWidth} height="6" rx="3" />
+                <rect className="tg-bar-fg" x={centerX - barWidth / 2} y={nodeY + 116} width={barWidth * accept} height="6" rx="3" />
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+      {count > 0 && (
+        <div className="twin-graph-legend">
+          <span><i className="lg-best" /> Recommended path</span>
+          <span><i className="lg-alt" /> Alternative path</span>
+          <span><i className="lg-blocked" /> Blocked by policy or stock</span>
+          <span>Select a node to inspect it</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function InventoryNotice({ inventory }) {
   if (!inventory) return null;
   const full = inventory.full_quantity_available;
@@ -53,6 +164,9 @@ function InventoryNotice({ inventory }) {
           {inventory.stock_shortfall > 0 && <> Stock shortfall: <b>{inventory.stock_shortfall}</b>.</>}
           {inventory.order_limit_shortfall > 0 && <> Per-order policy limit exceeded by <b>{inventory.order_limit_shortfall}</b>.</>}
         </p>
+        <div className="inv-meter" aria-hidden="true">
+          <i style={{ width: `${inventory.requested_quantity > 0 ? Math.min(100, (inventory.fulfillable_quantity / inventory.requested_quantity) * 100) : 0}%` }} />
+        </div>
         {!full && <small>{inventory.simulation_scope} No unavailable units are priced, promised, or reserved.</small>}
       </div>
       <span className={`twin-inventory-chip ${tone}`}>{full ? 'IN STOCK' : none ? 'NOT FULFILLABLE' : 'PARTIAL'}</span>
@@ -246,15 +360,10 @@ export default function DigitalTwin({ onNotify }) {
                 <div><div className="eyebrow">MULTI-FUTURE SIMULATOR</div><h2>Counterfactual decision graph</h2><p>Every shown price is calculated only for the fulfillable quantity.</p></div>
                 <span className="soft-badge">{result.paths?.length || 0} futures modelled</span>
               </div>
-              <div className="current-state-node">
-                <small>SCENARIO · ROUND {result.current_state?.round}</small>
-                <strong>{formatINR(result.current_state?.list_price)}</strong>
-                <span>{result.inventory?.fulfillable_quantity || 0} of {result.inventory?.requested_quantity || 0} units modelled</span>
-              </div>
+              <TwinGraph result={result} activePath={activePath} onSelect={setActivePath} />
               {result.paths?.length ? (
                 <>
                   <div className="future-branches">
-                    <div className="branch-line" />
                     {result.paths.map((path, index) => (
                       <button key={path.id} onClick={() => setActivePath(path.id)} className={`future-card ${activePath === path.id ? 'selected' : ''} ${!path.policy_valid ? 'blocked' : ''}`}>
                         <span className="future-rank">{index === 0 ? 'RECOMMENDED' : `RANK ${index + 1}`}</span>
@@ -269,6 +378,7 @@ export default function DigitalTwin({ onNotify }) {
                     <div className="selected-path-detail">
                       <div><span className="eyebrow">SELECTED COUNTERFACTUAL · {result.inventory?.fulfillable_quantity} UNITS</span><strong>{chosen.action.replaceAll('_', ' ')}</strong><p>{chosen.rationale}</p></div>
                       <div className="selected-path-stats">
+                        <div className="path-ring-card"><AcceptRing value={chosen.acceptance_estimate} large /><small>Est. acceptance</small></div>
                         <div><small>Offer / unit</small><strong>{formatINR(chosen.unit_price)}</strong></div>
                         <div><small>Potential profit</small><strong>{formatINR(chosen.gross_profit)}</strong></div>
                         <div><small>Expected profit</small><strong>{formatINR(chosen.expected_profit)}</strong></div>

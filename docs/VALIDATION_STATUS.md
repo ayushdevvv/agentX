@@ -25,3 +25,13 @@ Last checked: 29 November 2026.
 - Digital Twin acceptance estimates are heuristics pending calibration on representative real buyer sessions.
 - Payment processing, invoicing, shipment/fulfilment and order management beyond seller negotiation/stock reservation are not part of this release.
 - Email ownership verification, password recovery, MFA and organisation roles are not implemented.
+
+
+## Digital Twin inventory-aware planning patch
+
+- Scenario requests above live stock or the category order limit no longer fail with an HTTP 422.
+- The response reports requested, available, fulfillable and unfulfillable quantities.
+- Counterfactual offer paths are computed only for immediately fulfillable units and still pass the existing deterministic inventory, margin, discount and order-limit checks.
+- Zero-stock scenarios return a walk-away recommendation and no executable prices.
+- The frontend defaults to an in-stock product/quantity where possible, displays current stock, and makes partial-fulfilment scope explicit.
+- This is simulation-only: no inventory is reserved or sold by the Digital Twin endpoint.
