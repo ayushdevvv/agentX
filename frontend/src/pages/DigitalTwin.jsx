@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  Check, CircleHelp, GitBranch, PackageCheck, ShieldAlert, ShieldCheck,
+  ArrowRight, Check, CircleHelp, GitBranch, PackageCheck, ShieldAlert, ShieldCheck,
   Sparkles, Target, X,
 } from 'lucide-react';
 import { api, formatINR } from '../api';
@@ -29,6 +29,117 @@ function createForm(product) {
   };
 }
 
+// Visual only: circular gauge for an acceptance estimate between 0 and 1.
+function AcceptRing({ value, dark, large }) {
+  const share = Math.max(0, Math.min(1, Number(value) || 0));
+  const radius = 16;
+  const circumference = 2 * Math.PI * radius;
+  const classes = 'ring' + (dark ? ' on-dark' : '') + (large ? ' large' : '');
+  return (
+    <div className={classes} role="img" aria-label={`${Math.round(share * 100)} percent estimated acceptance`}>
+      <svg viewBox="0 0 40 40">
+        <circle className="ring-bg" cx="20" cy="20" r={radius} />
+        <circle className="ring-fg" cx="20" cy="20" r={radius} strokeDasharray={`${circumference * share} ${circumference}`} />
+      </svg>
+      <span className="ring-label">{Math.round(share * 100)}%</span>
+    </div>
+  );
+}
+
+function shorten(text, limit) {
+  const value = String(text || '');
+  return value.length > limit ? value.slice(0, limit - 1) + '…' : value;
+}
+
+// Visual only: animated decision graph. Clicking a node uses the same setter as the cards below it.
+function TwinGraph({ result, activePath, onSelect }) {
+  const paths = result.paths || [];
+  const count = paths.length;
+  const width = 640;
+  const rootW = 250;
+  const rootH = 84;
+  const rootX = width / 2;
+  const rootY = 26;
+  const nodeY = 172;
+  const nodeH = 138;
+  const height = count ? nodeY + nodeH + 28 : rootY + rootH + 30;
+  const slot = (width - 40) / Math.max(count, 1);
+  const nodeW = Math.min(200, Math.floor(slot) - 14);
+  const state = result.current_state || {};
+  const units = result.inventory?.fulfillable_quantity || 0;
+  const requested = result.inventory?.requested_quantity || 0;
+
+  function edgePath(centerX) {
+    const startY = rootY + rootH;
+    return `M ${rootX} ${startY} C ${rootX} ${startY + 62}, ${centerX} ${nodeY - 62}, ${centerX} ${nodeY}`;
+  }
+
+  return (
+    <div className="twin-graph">
+      <div className="twin-graph-scroll">
+        <svg viewBox={`0 0 ${width} ${height}`} role="group" aria-label="Counterfactual decision graph">
+          {paths.map(function (path, index) {
+            const centerX = 20 + slot * (index + 0.5);
+            const isActive = activePath === path.id;
+            const edgeClass = 'tg-edge' + (isActive ? ' active' : '') + (!path.policy_valid ? ' blocked' : '');
+            return (
+              <g key={`edge-${path.id}`}>
+                <path className={edgeClass} d={edgePath(centerX)} />
+                {isActive && <path className="tg-flow" d={edgePath(centerX)} />}
+              </g>
+            );
+          })}
+
+          <rect className="tg-root-halo" x={rootX - rootW / 2 - 10} y={rootY - 10} width={rootW + 20} height={rootH + 20} rx="30" />
+          <rect className="tg-root-box" x={rootX - rootW / 2} y={rootY} width={rootW} height={rootH} rx="22" />
+          <text className="tg-root-label" x={rootX} y={rootY + 25}>{`SCENARIO · ROUND ${state.round ?? ''}`}</text>
+          <text className="tg-root-price" x={rootX} y={rootY + 53}>{formatINR(state.list_price)}</text>
+          <text className="tg-root-meta" x={rootX} y={rootY + 72}>{`${units} of ${requested} units modelled`}</text>
+
+          {paths.map(function (path, index) {
+            const centerX = 20 + slot * (index + 0.5);
+            const left = centerX - nodeW / 2;
+            const isActive = activePath === path.id;
+            const nodeClass = 'tg-node' + (isActive ? ' selected' : '') + (!path.policy_valid ? ' blocked' : '') + (index === 0 && path.policy_valid ? ' best' : '');
+            const rank = (index === 0 ? 'RECOMMENDED' : `RANK ${index + 1}`) + (!path.policy_valid ? ' · BLOCKED' : '');
+            const accept = Math.max(0, Math.min(1, Number(path.acceptance_estimate) || 0));
+            const barWidth = nodeW - 44;
+            return (
+              <g
+                key={`node-${path.id}`}
+                className={nodeClass}
+                role="button"
+                tabIndex={0}
+                aria-label={`${path.action.replaceAll('_', ' ')} at ${formatINR(path.unit_price)} per unit`}
+                onClick={function () { onSelect(path.id); }}
+                onKeyDown={function (event) { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onSelect(path.id); } }}
+              >
+                <rect className="tg-node-box" x={left} y={nodeY} width={nodeW} height={nodeH} rx="20" />
+                <rect className="tg-node-accent" x={left + 22} y={nodeY} width={nodeW - 44} height="4" rx="2" />
+                <circle className="tg-dot" cx={centerX} cy={nodeY} r="5" />
+                <text className="tg-rank" x={centerX} y={nodeY + 30}>{rank}</text>
+                <text className="tg-action" x={centerX} y={nodeY + 54}>{shorten(path.action.replaceAll('_', ' '), 20)}</text>
+                <text className="tg-price" x={centerX} y={nodeY + 82}>{formatINR(path.unit_price)}</text>
+                <text className="tg-meta" x={centerX} y={nodeY + 103}>{`${Math.round(accept * 100)}% accept · ${formatINR(path.expected_profit)} EV`}</text>
+                <rect className="tg-bar-bg" x={centerX - barWidth / 2} y={nodeY + 116} width={barWidth} height="6" rx="3" />
+                <rect className="tg-bar-fg" x={centerX - barWidth / 2} y={nodeY + 116} width={barWidth * accept} height="6" rx="3" />
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+      {count > 0 && (
+        <div className="twin-graph-legend">
+          <span><i className="lg-best" /> Recommended path</span>
+          <span><i className="lg-alt" /> Alternative path</span>
+          <span><i className="lg-blocked" /> Blocked by policy or stock</span>
+          <span>Select a node to inspect it</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function InventoryNotice({ inventory }) {
   if (!inventory) return null;
   const full = inventory.full_quantity_available;
@@ -53,6 +164,9 @@ function InventoryNotice({ inventory }) {
           {inventory.stock_shortfall > 0 && <> Stock shortfall: <b>{inventory.stock_shortfall}</b>.</>}
           {inventory.order_limit_shortfall > 0 && <> Per-order policy limit exceeded by <b>{inventory.order_limit_shortfall}</b>.</>}
         </p>
+        <div className="inv-meter" aria-hidden="true">
+          <i style={{ width: `${inventory.requested_quantity > 0 ? Math.min(100, (inventory.fulfillable_quantity / inventory.requested_quantity) * 100) : 0}%` }} />
+        </div>
         {!full && <small>{inventory.simulation_scope} No unavailable units are priced, promised, or reserved.</small>}
       </div>
       <span className={`twin-inventory-chip ${tone}`}>{full ? 'IN STOCK' : none ? 'NOT FULFILLABLE' : 'PARTIAL'}</span>
@@ -60,7 +174,7 @@ function InventoryNotice({ inventory }) {
   );
 }
 
-export default function DigitalTwin({ onNotify }) {
+export default function DigitalTwin({ initialContext, onNotify, onNextStep }) {
   const [products, setProducts] = useState([]);
   const [form, setForm] = useState(createForm(null));
   const [result, setResult] = useState(null);
@@ -82,8 +196,17 @@ export default function DigitalTwin({ onNotify }) {
       const rows = await api.get('/products');
       setProducts(Array.isArray(rows) ? rows : []);
       if (Array.isArray(rows) && rows.length) {
-        const firstAvailable = rows.find((item) => Number(item.stock) > 0) || rows[0];
-        setForm(createForm(firstAvailable));
+        const contextualProduct = rows.find((item) => item.id === Number(initialContext?.product_id));
+        const firstAvailable = contextualProduct || rows.find((item) => Number(item.stock) > 0) || rows[0];
+        const defaults = createForm(firstAvailable);
+        setForm({
+          ...defaults,
+          quantity: String(initialContext?.quantity || defaults.quantity),
+          buyer_budget: initialContext?.buyer_budget ? String(initialContext.buyer_budget) : defaults.buyer_budget,
+          buyer_offer: (initialContext?.latest_buyer_offer || initialContext?.buyer_offer) ? String(initialContext.latest_buyer_offer || initialContext.buyer_offer) : defaults.buyer_offer,
+          buyer_persona: initialContext?.buyer_persona || initialContext?.persona || defaults.buyer_persona,
+          opening_anchors: defaults.opening_anchors,
+        });
       } else {
         setForm(createForm(null));
       }
@@ -125,14 +248,21 @@ export default function DigitalTwin({ onNotify }) {
 
     setLoading(true);
     try {
-      const data = await api.post('/digital-twin/simulate', {
+      const openingAnchors = form.opening_anchors.map(Number).filter((value) => Number.isFinite(value) && value > 0);
+      const payload = {
+        // Use the current editable scenario values. The negotiation id is retained
+        // only as provenance in the UI; sending it would make the backend ignore
+        // product/quantity/budget edits made inside the Digital Twin.
         product_id: Number(form.product_id),
         quantity,
         buyer_budget: budget,
         buyer_offer: offer,
         buyer_persona: form.buyer_persona,
-        opening_anchors: form.opening_anchors.map(Number).filter((value) => Number.isFinite(value) && value > 0),
-      });
+        round_number: Number(initialContext?.round_number || 1),
+        previous_rejections: Number(initialContext?.previous_rejections || 0),
+        opening_anchors: openingAnchors,
+      };
+      const data = await api.post('/digital-twin/simulate', payload);
       setResult(data);
       setActivePath(data.paths?.[0]?.id || null);
       if (data.inventory?.status === 'out_of_stock') {
@@ -154,11 +284,12 @@ export default function DigitalTwin({ onNotify }) {
       <section className="panel twin-controls">
         <div className="strategy-bar">
           <div>
-            <div className="eyebrow">SCENARIO INPUTS</div>
+            <div className="eyebrow">STEP 02 · DIGITAL TWIN</div>
             <div className="control-explainer"><CircleHelp size={14} /> Acceptance values are heuristic estimates, not calibrated probabilities.</div>
           </div>
           <span className="twin-planning-label">PLANNING ONLY · DOES NOT RESERVE STOCK</span>
         </div>
+        {initialContext?.negotiation_id && <div className="twin-linked-session"><span className="status-dot"/><div><strong>Scenario carried forward from negotiation</strong><small>{initialContext.buyer_name || 'Buyer agent'} · {initialContext.product_name || 'Selected product'} · {initialContext.quantity || 1} units</small></div><span>SESSION {String(initialContext.negotiation_id).slice(0, 8)}</span></div>}
 
         {loadingProducts ? (
           <div className="twin-state-message">Loading your merchant catalogue…</div>
@@ -167,7 +298,7 @@ export default function DigitalTwin({ onNotify }) {
         ) : products.length === 0 ? (
           <div className="twin-state-message">
             <strong>Your catalogue is empty</strong>
-            <p>Import the official store CSV or add products in Store &amp; Policies before modelling negotiation futures.</p>
+            <p>The public starter catalogue is provisioned automatically. Open Dataset &amp; Sources to inspect its sync status, or add a merchant product in Store &amp; Policies.</p>
           </div>
         ) : (
           <>
@@ -246,15 +377,10 @@ export default function DigitalTwin({ onNotify }) {
                 <div><div className="eyebrow">MULTI-FUTURE SIMULATOR</div><h2>Counterfactual decision graph</h2><p>Every shown price is calculated only for the fulfillable quantity.</p></div>
                 <span className="soft-badge">{result.paths?.length || 0} futures modelled</span>
               </div>
-              <div className="current-state-node">
-                <small>SCENARIO · ROUND {result.current_state?.round}</small>
-                <strong>{formatINR(result.current_state?.list_price)}</strong>
-                <span>{result.inventory?.fulfillable_quantity || 0} of {result.inventory?.requested_quantity || 0} units modelled</span>
-              </div>
+              <TwinGraph result={result} activePath={activePath} onSelect={setActivePath} />
               {result.paths?.length ? (
                 <>
                   <div className="future-branches">
-                    <div className="branch-line" />
                     {result.paths.map((path, index) => (
                       <button key={path.id} onClick={() => setActivePath(path.id)} className={`future-card ${activePath === path.id ? 'selected' : ''} ${!path.policy_valid ? 'blocked' : ''}`}>
                         <span className="future-rank">{index === 0 ? 'RECOMMENDED' : `RANK ${index + 1}`}</span>
@@ -269,6 +395,7 @@ export default function DigitalTwin({ onNotify }) {
                     <div className="selected-path-detail">
                       <div><span className="eyebrow">SELECTED COUNTERFACTUAL · {result.inventory?.fulfillable_quantity} UNITS</span><strong>{chosen.action.replaceAll('_', ' ')}</strong><p>{chosen.rationale}</p></div>
                       <div className="selected-path-stats">
+                        <div className="path-ring-card"><AcceptRing value={chosen.acceptance_estimate} large /><small>Est. acceptance</small></div>
                         <div><small>Offer / unit</small><strong>{formatINR(chosen.unit_price)}</strong></div>
                         <div><small>Potential profit</small><strong>{formatINR(chosen.gross_profit)}</strong></div>
                         <div><small>Expected profit</small><strong>{formatINR(chosen.expected_profit)}</strong></div>
@@ -305,6 +432,17 @@ export default function DigitalTwin({ onNotify }) {
       {!result && !loadingProducts && !loadError && products.length > 0 && (
         <section className="panel twin-empty"><div className="empty-illustration"><GitBranch size={28} /><Sparkles size={16} /></div><h2>Model possible negotiation futures</h2><p>Run a planning scenario to compare policy-safe price paths, buyer anchors and compatible bundles. Requests above current stock are supported: the Twin will show the fulfilable quantity and shortfall instead of failing.</p><div className="empty-feature-row"><span><Check size={13} /> Inventory-aware futures</span><span><Check size={13} /> Anchor invariance</span><span><Check size={13} /> Bundle candidates</span></div></section>
       )}
+      {result && <section className="flow-next-panel panel"><div className="flow-next-copy"><div className="eyebrow">STEP 03 · NEXT EXPERIMENT</div><h2>Now test whether the buyer's first number moves your decision.</h2><p>Carry the same product and buyer scenario into a controlled anti-anchoring replay.</p></div><button className="primary-button" onClick={() => onNextStep?.({
+        ...(initialContext || {}),
+        product_id: product?.id,
+        product_name: product?.name,
+        quantity: result.inventory?.requested_quantity || Number(form.quantity),
+        buyer_budget: form.buyer_budget,
+        buyer_offer: form.buyer_offer,
+        buyer_persona: form.buyer_persona,
+        opening_anchors: form.opening_anchors.map(Number),
+        twin_completed: true,
+      })}><Target size={16}/> Continue to Anti-Anchoring <ArrowRight size={15}/></button></section>}
       <div className="data-footnote"><CircleHelp size={14} /> The Digital Twin is a planning simulator. It does not reserve stock or authorise a sale; only the live negotiation policy gate can approve an executable offer.</div>
     </div>
   );

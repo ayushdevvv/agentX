@@ -29,21 +29,21 @@ The original public files are not replaced by an internally invented evaluator. 
 
 The application opens on a public product landing page. Visitors can explore the product and open account creation or sign-in from the landing page or workspace. There is no login-first splash screen.
 
-### Official Competition Arena
+### Guided negotiation workflow
 
-- Import the supplied official catalogue and policies into a merchant workspace without overwriting existing SKUs or policies.
-- Select cooperative, hard-bargainer or manipulator public buyer personas.
-- Choose products, quantities and deterministic seeds.
-- Run a real negotiation through the supplied public `harness.py` and `evaluate.py`.
-- Inspect every buyer and seller turn, offer, bundle line, score, margin, round count and violation.
-- Export a negotiation result as JSON.
-- Use the stateful external JSON protocol workbench to send `request`, `counter`, `accept` and `walk_away` messages and inspect the seller's response.
-- Download the seller agent card.
-- Run equivalent-input fairness replays with different buyer identities.
+After a merchant signs in, AgentX automatically provisions the supplied 100-product public starter catalogue and six category policy groups into that merchant's workspace. Provisioning is additive and idempotent: existing merchant SKUs and edited category policies are preserved. The user does not need to manually import the organiser's starter files to begin.
+
+The primary workflow is deliberately guided:
+
+1. **Negotiation workflow** — select an in-stock product, buyer persona, quantity and budget; run a multi-round JSON buyer/seller conversation.
+2. **Negotiation Digital Twin** — carry the same product, quantity, budget, buyer persona, current offer, round and rejection context forward automatically. Compare policy-filtered counterfactual futures, inventory shortfalls and bundle options. The scenario controls remain editable.
+3. **Anti-Anchoring Lab** — replay four different buyer opening anchors while holding product economics and category policy constant. Compare seller reservation floors, recommended responses and floor invariance in animated cards. Scenario values are carried forward but remain editable for controlled experiments.
+
+The flow rail lets users move between the three stages; the next-step actions carry context rather than asking users to re-enter the scenario. AI Deal Rescue, Security & Trust and Benchmark Centre remain independent tools and can be opened at any time. Dataset & Sources sits at the bottom of the workspace navigation and exposes the included public data files, workspace sync status, product/policy explorer and optional merchant CSV upload.
 
 ### Official Benchmark Centre
 
-Run the supplied evaluator against the same generated public scenarios for AgentX and the supplied ExampleSeller baseline, using the merchant workspace catalogue and category policies. Import the official starter catalogue and leave its policy values unchanged when reproducing the published public-starter results. Supported public batch sizes are 30, 60, 120 or 210 negotiations, with deterministic seed selection and worker configuration. Results include total score, score delta, closure, profit/margin, policy violations, truth violations, deadlocks and buyer-persona breakdowns. Runs are saved to the merchant workspace and can be exported.
+Run the supplied evaluator against the same generated public scenarios for AgentX and the supplied ExampleSeller baseline, using the merchant workspace catalogue and category policies. The public starter catalogue is automatically provisioned for each merchant. Leave its policy values unchanged when reproducing the published public-starter results. Supported public batch sizes are 30, 60, 120 or 210 negotiations, with deterministic seed selection and worker configuration. Results include total score, score delta, closure, profit/margin, policy violations, truth violations, deadlocks and buyer-persona breakdowns. Runs are saved to the merchant workspace and can be exported.
 
 An optional Groq-powered agentic-buyer stress test uses the same official harness and evaluator. The final Techfest evaluator uses organiser-controlled LLM buyer agents; our locally generated Groq buyer agents are supplementary stress tests, not a substitute for the hidden final evaluation.
 
@@ -122,6 +122,10 @@ The merchant workspace and official public benchmark are separate execution path
 
 Groq is also used by the optional LLM-buyer stress test. In every path, the model cannot set a price, modify store policy or override the deterministic validator. Keep the Groq key on the backend only.
 
+## Latest guided workflow update
+
+The primary flow now links **Negotiation workflow → Negotiation Digital Twin → Anti-Anchoring Experiment**, with the same scenario context carried between stages. AI Deal Rescue, Security & Trust and Benchmark Centre remain independent tools. The former Official Competition Arena page has been removed; the supplied public dataset is provisioned automatically after sign-in and can be inspected at the bottom of the sidebar under **Dataset & Sources**. See [`docs/GUIDED_FLOW_DATASET_UPDATE.md`](docs/GUIDED_FLOW_DATASET_UPDATE.md) for update/deployment instructions.
+
 ## Local setup — Windows
 
 Prerequisites: Python 3.12 recommended, Node.js 20 or 22 and npm.
@@ -155,7 +159,7 @@ Open `http://127.0.0.1:8000`. API health is `/health`; development API docs are 
 
 For the temporary AgentX hackathon deployment, keep React on Vercel and move FastAPI, PostgreSQL and protected Groq configuration to one always-on Ubuntu Lightsail instance. The native-Python deployment, HTTPS, database backup/restore and Vercel proxy instructions are in [`aws-lightsail/README.md`](aws-lightsail/README.md).
 
-Recommended instance: Linux/Unix, 2 GB RAM / 2 vCPU / 60 GB SSD, Mumbai (`ap-south-1`), public IPv4. The $12/month bundle is the smallest tier recommended for FastAPI + LangGraph + PostgreSQL together; 512 MB and 1 GB tiers are cheaper but leave too little memory headroom. Lightsail instances do not scale to zero while running. Billing is hourly up to the monthly cap.
+Current temporary hackathon instance: Linux/Unix, 1 GB RAM / 2 vCPU / 40 GB SSD, Sydney (`ap-southeast-2`), dual-stack public IPv4/IPv6. The $7/month bundle is configured with 1 GB of emergency swap, conservative PostgreSQL memory settings and one Uvicorn worker. Swap is not a substitute for RAM; keep public benchmark runs sequential and upgrade if monitoring shows sustained memory pressure. Lightsail instances do not scale to zero while running. Billing is hourly up to the monthly cap.
 
 The migration script first validates the existing Render database schema against every AgentX ORM table, column, index and foreign key, then creates a `pg_dump` backup, restores it into local PostgreSQL on Lightsail and verifies all merchant/competition row counts. It keeps the old Render database available for rollback; do not delete it until the AWS deployment is verified.
 
@@ -168,11 +172,11 @@ The old Render Web Service configuration is retained only as a rollback/referenc
 ## Competition workflows
 
 1. Create a merchant account.
-2. Open **Official Competition Arena** and import the official catalogue. Existing products and policies are not overwritten.
-3. Run each supplied public buyer persona and inspect the full official harness transcript.
-4. Run the official public benchmark at selected sample sizes and seeds; compare against ExampleSeller.
+2. Confirm the public catalogue and policy sync in **Dataset & Sources** (it is provisioned automatically on sign-in).
+3. Run buyer scenarios through **Negotiation workflow** and carry them into the Digital Twin and Anti-Anchoring Lab.
+4. Run the public evaluator in **Benchmark Centre** at selected sample sizes and seeds; compare against ExampleSeller.
 5. Run fairness replay and the optional Groq agentic-buyer stress test.
-6. Download the agent card and validate the external JSON protocol.
+6. Download the agent card from Dataset & Sources and validate the external JSON protocol through the backend API.
 7. Re-run the official evaluator on the exact commit that will be submitted.
 
 The downloaded competition source is preserved unchanged apart from AgentX's own `agentx_seller.py` and `agentic_buyers.py` additions. Do not modify the organiser evaluator to improve results.
@@ -184,11 +188,12 @@ The downloaded competition source is preserved unchanged apart from AgentX's own
 | POST | `/api/auth/register`, `/login`, `/logout` | Merchant account lifecycle and session revocation |
 | GET | `/api/auth/me` | Current session |
 | GET | `/api/dashboard` | Workspace metrics and audit activity |
+| POST | `/api/workspace/initialize` | Automatically provision public starter products and category policies on first workspace access |
+| GET | `/api/dataset` | Inspect public dataset files and merchant workspace sync status |
 | GET / POST / PATCH | `/api/products` | Merchant catalogue |
 | GET / PUT | `/api/policies` | Category commercial policy |
 | POST | `/api/store/import-csv` | Additive-by-default CSV import |
 | GET | `/api/competition/manifest` | Competition data and feature status |
-| POST | `/api/competition/import-catalogue` | Import the supplied 100-product catalogue |
 | POST | `/api/competition/play` | Run a public buyer via official harness/evaluator |
 | POST | `/api/competition/protocol/respond` | Stateful external buyer JSON protocol |
 | POST | `/api/competition/benchmark` | Official evaluator vs ExampleSeller |

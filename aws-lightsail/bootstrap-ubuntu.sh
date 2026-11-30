@@ -34,6 +34,25 @@ fi
 
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
+# 1 GB Lightsail profile: create modest swap headroom for package installation
+# and brief memory spikes. Swap is a safety net, not a substitute for RAM.
+if ! swapon --noheadings --show=NAME | grep -qx '/swapfile'; then
+  if [[ ! -f /swapfile ]]; then
+    fallocate -l 1G /swapfile || dd if=/dev/zero of=/swapfile bs=1M count=1024 status=progress
+    chmod 0600 /swapfile
+    mkswap /swapfile
+  fi
+  swapon /swapfile
+fi
+if ! grep -qE '^/swapfile\s' /etc/fstab; then
+  echo '/swapfile none swap sw 0 0' >> /etc/fstab
+fi
+cat > /etc/sysctl.d/99-agentx-memory.conf <<'SYSCTL'
+vm.swappiness=15
+vm.vfs_cache_pressure=50
+SYSCTL
+sysctl --system >/dev/null
+
 apt-get install -y \
   python3 python3-venv python3-dev build-essential libpq-dev \
   postgresql postgresql-contrib postgresql-client \
@@ -48,24 +67,6 @@ curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt' \
 chmod 0644 /usr/share/keyrings/caddy-stable-archive-keyring.gpg /etc/apt/sources.list.d/caddy-stable.list
 apt-get update
 apt-get install -y caddy
-
-# A small swap file provides emergency headroom on the 1 GB plan.
-# It is not a substitute for RAM; the API remains single-worker.
-if ! swapon --show=NAME --noheadings | grep -q '^/swapfile$'; then
-  if [[ ! -f /swapfile ]]; then
-    fallocate -l 1G /swapfile || dd if=/dev/zero of=/swapfile bs=1M count=1024 status=progress
-    chmod 0600 /swapfile
-    mkswap /swapfile
-  fi
-  swapon /swapfile
-fi
-if ! grep -q '^/swapfile\s' /etc/fstab; then
-  echo '/swapfile none swap sw 0 0' >> /etc/fstab
-fi
-cat > /etc/sysctl.d/99-agentx-memory.conf <<'SYSCTL'
-vm.swappiness=10
-SYSCTL
-sysctl --system >/dev/null
 
 systemctl enable --now postgresql
 
@@ -84,7 +85,7 @@ rsync -a --delete \
   "$SOURCE_ROOT/" "$APP_ROOT/"
 chown -R agentx:agentx "$APP_ROOT"
 
-# Tune PostgreSQL for the 1 GB Lightsail plan. PostgreSQL listens locally only.
+# Tune PostgreSQL for a 1 GB Lightsail instance. PostgreSQL listens locally only.
 PG_VERSION="$(ls /etc/postgresql | sort -V | tail -n 1)"
 PG_CONF="/etc/postgresql/${PG_VERSION}/main/conf.d/agentx.conf"
 install -d -m 0755 "/etc/postgresql/${PG_VERSION}/main/conf.d"
@@ -94,8 +95,11 @@ shared_buffers = 128MB
 effective_cache_size = 512MB
 work_mem = 2MB
 maintenance_work_mem = 32MB
-max_connections = 15
+max_connections = 20
 wal_buffers = 8MB
+max_wal_size = 512MB
+min_wal_size = 80MB
+checkpoint_completion_target = 0.9
 PGCONF
 chown root:root "$PG_CONF"
 chmod 0644 "$PG_CONF"
@@ -116,8 +120,8 @@ SQL
 
 # Python virtual environment and application dependencies.
 python3 -m venv "$VENV"
-"$VENV/bin/python" -m pip install --upgrade pip wheel
-"$VENV/bin/pip" install -r "$APP_ROOT/backend/requirements.txt"
+"$VENV/bin/python" -m pip --version
+PIP_NO_CACHE_DIR=1 "$VENV/bin/python" -m pip install --no-cache-dir --prefer-binary -r "$APP_ROOT/backend/requirements.txt"
 chown -R agentx:agentx /opt/agentx
 
 # Determine a stable public DNS name. Attach a Lightsail static IP before running.
@@ -228,7 +232,8 @@ AgentX Lightsail bootstrap completed.
 
 Application copy : ${APP_ROOT}
 Python venv      : ${VENV}
-PostgreSQL DB    : agentx (localhost only)
+PostgreSQL DB    : agentx (localhost only; 1 GB memory profile)
+Swap             : 1 GB emergency headroom
 Runtime env      : ${ETC_DIR}/agentx.env (root-only, contains secrets)
 API hostname     : https://${API_DOMAIN}
 

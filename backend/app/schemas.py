@@ -66,6 +66,8 @@ class SimulationRequest(InputModel):
     buyer_budget: float | None = Field(default=None, gt=0)
     buyer_offer: float | None = Field(default=None, gt=0)
     buyer_persona: Persona = "cooperative"
+    round_number: int = Field(default=1, ge=1, le=10)
+    previous_rejections: int = Field(default=0, ge=0, le=10)
     opening_anchors: list[float] = Field(default_factory=list, max_length=8)
 
 

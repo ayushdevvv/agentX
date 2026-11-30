@@ -272,11 +272,48 @@ def test_cors_headers_are_present_on_unhandled_500_responses():
     assert response.headers["access-control-allow-credentials"] == "true"
 
 
+def test_workspace_initializes_public_dataset_automatically_and_idempotently(client):
+    create_account(client)
+    custom = create_product(client)
+
+    first = client.post("/api/workspace/initialize", headers=SAME_ORIGIN)
+    assert first.status_code == 200, first.text
+    payload = first.json()
+    assert payload["ready"] is True
+    assert payload["official_products"] == 100
+    assert payload["products_added"] == 100
+    assert payload["preserved_existing_data"] is True
+
+    products = client.get("/api/products?include_inactive=true").json()
+    assert len(products) == 101
+    assert next(item for item in products if item["sku"] == "WS-001")["id"] == custom["id"]
+    assert next(item for item in products if item["sku"] == "S001")
+
+    second = client.post("/api/workspace/initialize", headers=SAME_ORIGIN)
+    assert second.status_code == 200, second.text
+    assert second.json()["products_added"] == 0
+    assert len(client.get("/api/products?include_inactive=true").json()) == 101
+
+
+def test_dataset_centre_reports_public_files_and_workspace_sync(client):
+    create_account(client)
+    client.post("/api/workspace/initialize", headers=SAME_ORIGIN)
+    response = client.get("/api/dataset")
+    assert response.status_code == 200, response.text
+    data = response.json()
+    assert data["product_count"] == 100
+    assert data["workspace"]["official_products_synced"] == 100
+    assert len(data["categories"]) == 6
+    assert {item["name"] for item in data["source_files"]} >= {"store.csv", "policy.json", "harness.py", "buyers.py", "evaluate.py"}
+    assert data["workspace"]["seeded"] is True
+
+
 def test_official_catalogue_play_protocol_fairness_and_benchmark(client):
     create_account(client)
-    imported = client.post("/api/competition/import-catalogue", headers=SAME_ORIGIN)
-    assert imported.status_code == 200, imported.text
-    assert imported.json()["official_catalogue_size"] == 100
+    initialized = client.post("/api/workspace/initialize", headers=SAME_ORIGIN)
+    assert initialized.status_code == 200, initialized.text
+    assert initialized.json()["official_products"] == 100
+    assert initialized.json()["products_added"] == 100
     manifest = client.get("/api/competition/manifest").json()
     assert manifest["workspace_products"] == 100
     assert manifest["max_rounds"] == 10
@@ -357,11 +394,15 @@ def test_digital_twin_plans_demand_above_stock_without_exceeding_inventory(clien
             "buyer_budget": 84000,
             "buyer_offer": 76000,
             "buyer_persona": "cooperative",
+            "round_number": 4,
+            "previous_rejections": 2,
         },
         headers=SAME_ORIGIN,
     )
     assert response.status_code == 200, response.text
     result = response.json()
+    assert result["current_state"]["round"] == 4
+    assert result["current_state"]["remaining_rounds"] == 6
     assert result["inventory"]["requested_quantity"] == 9
     assert result["inventory"]["available_stock"] == 5
     assert result["inventory"]["fulfillable_quantity"] == 5

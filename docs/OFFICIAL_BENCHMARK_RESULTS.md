@@ -29,7 +29,7 @@ On these five public seeds, AgentX scored above the example seller on each run. 
 ## Reproduction
 
 1. Use the final project commit and the exact starter files under `competition/official/`.
-2. Create/import the official store and policies into a merchant workspace, or run the official Python evaluator directly with `AgentX Seller`.
+2. The public store and policy files are provisioned automatically into each merchant workspace, or run the official Python evaluator directly with `AgentX Seller`.
 3. Run `evaluate.py` on 210 scenarios for seeds `0`, `1`, `7`, `42` and `2026`, comparing against the supplied `ExampleSeller`.
 4. Preserve raw output, evaluator code version, seller code commit and policy/catalogue hash.
 

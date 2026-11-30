@@ -113,7 +113,7 @@ def merchant_store_and_policy(db: Session, user_id: int) -> tuple[dict, dict]:
     products = db.query(Product).filter(Product.user_id == user_id).all()
     policies = db.query(CategoryPolicy).filter(CategoryPolicy.user_id == user_id).all()
     if not products:
-        raise ValueError("Your workspace catalogue is empty. Import the official catalogue or add products first.")
+        raise ValueError("Your workspace catalogue is empty. Refresh workspace setup to provision the public starter data, or add products in Store & Policies.")
     policy_by_category = {item.category: item for item in policies}
     categories = sorted({p.category for p in products})
     missing = [c for c in categories if c not in policy_by_category]

@@ -73,7 +73,7 @@ The final offer is independently checked against the public policy semantics bef
 
 | Component | Responsibility |
 |---|---|
-| React JSX + Vite | Public landing page, merchant workspace, competition arena and analytics |
+| React JSX + Vite | Public landing page, merchant workspace, guided negotiation, Digital Twin, anti-anchoring and analytics tools |
 | FastAPI | Account/session security, typed API, official adapter, protocol workbench and tenant filters |
 | LangGraph | Context parsing, bounded strategy selection, policy verification and response workflow |
 | Groq GPT-OSS 120B | Bounded LangGraph reasoning in the merchant workspace and optional LLM buyer stress agent; not used by the deterministic official seller adapter |

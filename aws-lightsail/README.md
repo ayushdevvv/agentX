@@ -11,15 +11,14 @@ This is the short-hackathon, low-cost deployment profile for AgentX:
 
 ## Recommended Lightsail size
 
-Use Linux/Unix with public IPv4, Mumbai (`ap-south-1`), 2 GB RAM / 2 vCPU / 60 GB SSD ($12/month public list price). This is the smallest plan recommended here for FastAPI + a local PostgreSQL database together. The 512 MB and 1 GB plans are cheaper but leave too little memory headroom for the app, database and OS during negotiation/benchmark traffic. The 2 GB instance is always on while running; Lightsail bills hourly up to the monthly price cap. A 72-hour run is approximately $1.20 compute before tax and optional snapshots. Mumbai data-transfer allowances are reduced versus some other regions; check the current Lightsail pricing page before launch.
-
+This deployment is tuned for the existing **1 GB / 2 vCPU / 40 GB SSD** Lightsail plan ($7/month for the dual-stack bundle shown in your account). It creates 1 GB of swap as emergency headroom and tunes PostgreSQL conservatively (128 MB shared buffers, 20 maximum connections) with one Uvicorn worker. Swap is not a substitute for RAM: use sequential benchmark runs and monitor `free -h` / `vmstat 1` during the hackathon. If the service swaps heavily or is killed by the OOM manager, upgrade to 2 GB. Your AWS account is restricted to Sydney (`ap-southeast-2`), so this deployment uses that Region. The instance remains running until you stop or delete it; Lightsail bills hourly up to the monthly cap. A 72-hour run is approximately $0.68 compute before tax and optional snapshots.
 Official pricing: https://aws.amazon.com/lightsail/pricing/
 
 ## 0. Before bootstrapping
 
-1. Your existing Ubuntu 24.04 LTS Lightsail instance in Sydney (`ap-southeast-2`) is supported.
-2. The current instance is 1 GB RAM / 2 vCPU / 40 GB SSD with dual-stack networking.
-3. Attach a static IPv4 address before configuring HTTPS.
+1. Create an Ubuntu 24.04 LTS Lightsail instance in Sydney (`ap-southeast-2`) because this account is currently restricted to that Region.
+2. Choose 1 GB RAM / 2 vCPU / 40 GB SSD with dual-stack (public IPv4 + IPv6).
+3. Attach a static IP before configuring HTTPS.
 4. In Lightsail Networking, allow TCP 22 (your IP only), 80 and 443. Do not expose 5432 or 8000.
 5. Keep your latest AgentX source in the GitHub repository `ayushdevvv/agentX`. These scripts should be present in that checkout.
 6. Connect using the Lightsail browser SSH terminal.
@@ -40,7 +39,7 @@ If you already have a checkout on the server, `cd` to its repository root and pu
 Run from the repository root. Pass a real domain as the optional first argument if you own one and its A record already points at the Lightsail static IP. Otherwise the script creates an HTTPS hostname using the public `sslip.io` wildcard-DNS service.
 
 ```bash
-sudo bash aws-lightsail/bootstrap-ubuntu.sh
+sudo bash aws-lightsail/bootstrap-ubuntu.sh 16.178.202.219.sslip.io https://agentxnavkalp.vercel.app
 ```
 
 Or with your own API domain:
@@ -49,7 +48,7 @@ Or with your own API domain:
 sudo bash aws-lightsail/bootstrap-ubuntu.sh api.your-domain.example https://your-frontend.vercel.app
 ```
 
-The script installs Python, PostgreSQL, Caddy and OS packages; makes a local PostgreSQL role/database; creates a random database password and JWT secret; asks for the Groq API key without echoing it; writes secrets to `/etc/agentx/agentx.env` (root-only); and creates a systemd service. By default it allows the known Vercel origin `https://agentxnavkalp.vercel.app` for the backend CSRF check. It does not start the API before the database is imported. Pass a custom API domain as the first argument and a different Vercel frontend origin as the second argument if needed.
+The script installs Python, PostgreSQL, Caddy and OS packages; creates 1 GB emergency swap; applies a memory-conservative PostgreSQL configuration; makes a local PostgreSQL role/database; creates a random database password and JWT secret; asks for the Groq API key without echoing it; writes secrets to `/etc/agentx/agentx.env` (root-only); and creates a systemd service. By default it allows the known Vercel origin `https://agentxnavkalp.vercel.app` for the backend CSRF check. It does not start the API before the database is imported. Pass a custom API domain as the first argument and a different Vercel frontend origin as the second argument if needed.
 
 Do not put secrets in the Git repository or `.env.example`.
 
@@ -86,7 +85,7 @@ cat /etc/agentx/api-domain
 
 Then open `https://YOUR-API-DOMAIN/health`. Expected JSON includes `status: ok`, `database: ready`, and `llm_provider: groq`.
 
-Caddy obtains and renews HTTPS automatically when the hostname resolves to the static IP and inbound TCP 80/443 are open. Caddy docs: https://caddyserver.com/docs/automatic-https
+For this instance the API hostname is `16.178.202.219.sslip.io`; the static IPv4 is embedded in the hostname so the public DNS service resolves it to your Lightsail instance. `nip.io` and `sslip.io` both document this IP-in-hostname behavior. Caddy then obtains and renews a public TLS certificate if ports 80/443 are reachable and the certificate authority accepts the request. Ensure inbound TCP 80 and 443 are allowed in both the Lightsail firewall and UFW. Shared DNS/certificate services can be rate-limited; if certificate issuance fails, use a domain you control or retry with `16.178.202.219.nip.io`. Caddy HTTPS docs: https://caddyserver.com/docs/automatic-https
 
 ## 5. Point Vercel to AWS
 
@@ -153,12 +152,3 @@ Before the hackathon demo, take a Lightsail instance snapshot and retain a separ
 - `/etc/agentx/agentx.env` is `0600` root-owned. Do not copy it into the repository.
 - Groq API key is never sent to the browser.
 - Use a static IPv4 so the `sslip.io` hostname and TLS certificate remain stable.
-
-
-## 1 GB plan notes (Sydney)
-
-This deployment bundle is tuned for the Lightsail 1 GB / 2 vCPU / 40 GB dual-stack plan. It uses a small PostgreSQL memory profile, a single Uvicorn worker, and a 1 GB swap file as emergency headroom. Swap is not a substitute for RAM; keep benchmark runs sequential and avoid multiple concurrent heavy runs on this plan.
-
-The Lightsail instance may be in Sydney (`ap-southeast-2`) if the AWS account restricts region selection. This is supported; a slightly higher network round-trip to India is acceptable for a short hackathon demo. Do not activate advanced AWS features solely to change region.
-
-Before bootstrap, wait until both Lightsail instance status checks are passed, attach a static IPv4 address, and allow inbound TCP 22 (your IP only), 80 and 443 in the Lightsail firewall. Also allow SSH/HTTP/HTTPS through UFW as the script configures. Never expose PostgreSQL 5432 or Uvicorn 8000 publicly.

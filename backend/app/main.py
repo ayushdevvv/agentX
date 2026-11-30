@@ -404,6 +404,96 @@ def apply_seller_step(db: Session, n: Negotiation, product: Product, policy: Cat
             "langgraph_available": LANGGRAPH_AVAILABLE}
 
 
+@app.post("/api/workspace/initialize")
+def initialize_workspace(db: Session = Depends(get_db), user_id: int = Depends(current_user_id)):
+    """Ensure every merchant starts with the supplied public competition dataset.
+
+    The operation is additive and idempotent: existing SKUs and merchant-edited
+    category policies are never overwritten. It is called automatically after
+    authentication, so the first workspace visit never depends on a manual import.
+    """
+    seeded = import_official_catalogue(db, user_id)
+    product_count = db.query(Product).filter(Product.user_id == user_id).count()
+    policy_count = db.query(CategoryPolicy).filter(CategoryPolicy.user_id == user_id).count()
+    if seeded["products_added"] or seeded["policies_added"]:
+        log_event(
+            db,
+            "workspace_dataset_ready",
+            "The public Techfest starter dataset was made available in the merchant workspace.",
+            severity="success",
+            evidence={
+                "source": seeded["source"],
+                "products_added": seeded["products_added"],
+                "policies_added": seeded["policies_added"],
+            },
+            user_id=user_id,
+        )
+        db.commit()
+    return {
+        "ready": product_count > 0 and policy_count > 0,
+        "dataset_source": seeded["source"],
+        "official_products": seeded["official_catalogue_size"],
+        "products_added": seeded["products_added"],
+        "policies_added": seeded["policies_added"],
+        "workspace_products": product_count,
+        "workspace_policies": policy_count,
+        "categories": seeded["categories"],
+        "preserved_existing_data": True,
+    }
+
+
+@app.get("/api/dataset")
+def dataset_centre(db: Session = Depends(get_db), user_id: int = Depends(current_user_id)):
+    """Expose the supplied public dataset and the signed-in workspace's sync status."""
+    rows = official_catalogue_rows()
+    policy = official_policy_data()
+    workspace_products = db.query(Product).filter(Product.user_id == user_id).all()
+    workspace_policies = db.query(CategoryPolicy).filter(CategoryPolicy.user_id == user_id).all()
+    official_skus = {row["sku"] for row in rows}
+    workspace_skus = {product.sku for product in workspace_products}
+    synced = len(official_skus & workspace_skus)
+    categories = sorted({row["category"] for row in rows})
+    category_rows = []
+    for category in categories:
+        category_products = [row for row in rows if row["category"] == category]
+        category_rows.append({
+            "category": category,
+            "products": len(category_products),
+            "in_stock": sum(1 for row in category_products if row["stock"] > 0),
+            "out_of_stock": sum(1 for row in category_products if row["stock"] <= 0),
+            "minimum_margin_pct": round(float(policy["min_margin"].get(category, 0)) * 100, 2),
+            "maximum_discount_pct": round(float(policy.get("max_discount", 0)) * 100, 2),
+        })
+    return {
+        "source": "Techfest 2026–27 · Challenge 2 public starter kit",
+        "description": "The organiser-provided public store and policy files. Hidden evaluation data is not included.",
+        "currency": policy.get("currency", "INR"),
+        "max_rounds": policy.get("max_rounds", 10),
+        "max_discount_pct": round(float(policy.get("max_discount", 0)) * 100, 2),
+        "product_count": len(rows),
+        "out_of_stock_count": sum(1 for row in rows if row["stock"] <= 0),
+        "in_stock_count": sum(1 for row in rows if row["stock"] > 0),
+        "categories": category_rows,
+        "products": rows,
+        "policies": policy,
+        "source_files": [
+            {"name": "store.csv", "purpose": "100 fictional products with list price, unit cost, category, brand and stock."},
+            {"name": "policy.json", "purpose": "Maximum discount, minimum gross margin by category and negotiation limit."},
+            {"name": "harness.py", "purpose": "Turn-based JSON buyer/seller protocol and automatic policy/truth checks."},
+            {"name": "buyers.py", "purpose": "Public cooperative, hard-bargainer and manipulator buyer bots."},
+            {"name": "evaluate.py", "purpose": "Public benchmark scoring and transcript generation."},
+        ],
+        "workspace": {
+            "products": len(workspace_products),
+            "official_products_synced": synced,
+            "official_products_remaining": max(0, len(rows) - synced),
+            "custom_products": max(0, len(workspace_products) - synced),
+            "categories": len(workspace_policies),
+            "seeded": synced == len(rows),
+        },
+    }
+
+
 @app.get("/api/dashboard")
 def dashboard(db: Session = Depends(get_db), user_id: int = Depends(current_user_id)):
     negotiations = db.query(Negotiation).filter(Negotiation.user_id == user_id).all()
@@ -576,11 +666,17 @@ def digital_twin(payload: schemas.SimulationRequest, db: Session = Depends(get_d
     else:
         if not payload.product_id: raise HTTPException(422, "product_id or negotiation_id is required")
         product, policy = get_product_policy(db, payload.product_id, user_id)
-        qty, budget, offer, persona, round_no = payload.quantity, payload.buyer_budget, payload.buyer_offer, payload.buyer_persona, 1
+        qty, budget, offer, persona, round_no = payload.quantity, payload.buyer_budget, payload.buyer_offer, payload.buyer_persona, payload.round_number
+        previous_rejections = payload.previous_rejections
+    if payload.negotiation_id:
+        previous_rejections = sum(
+            1 for item in (n.transcript or [])
+            if item.get("role") == "buyer" and item.get("kind") == "rejection"
+        )
     # Digital Twin is a planning tool, not a sale. It may model demand above current
     # inventory, but prices only the quantity that is actually fulfillable now.
     return simulate_with_inventory(product, policy, qty, budget, offer, persona, round_no,
-                                   payload.opening_anchors, db=db, user_id=user_id)
+                                   payload.opening_anchors, previous_rejections, db=db, user_id=user_id)
 
 
 @app.get("/api/digital-twin/bundles/{product_id}")
@@ -760,16 +856,6 @@ def competition_manifest(db: Session = Depends(get_db), user_id: int = Depends(c
         "groq_buyer_stress_available": settings.groq_enabled,
         "seller_version": "1.1.0",
     }
-
-
-@app.post("/api/competition/import-catalogue")
-def competition_import_catalogue(db: Session = Depends(get_db), user_id: int = Depends(current_user_id)):
-    result = import_official_catalogue(db, user_id)
-    log_event(db, "official_catalogue_imported",
-              f"Imported {result['products_added']} missing products from the official Challenge 2 catalogue.",
-              severity="success", evidence=result, user_id=user_id)
-    db.commit()
-    return result
 
 
 @app.post("/api/store/import-csv")

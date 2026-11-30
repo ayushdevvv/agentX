@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, Bot, Check, ChevronDown, CircleAlert, LoaderCircle, LockKeyhole, MessageSquare, Pause, Play, Plus, RefreshCw, Send, ShieldCheck, Sparkles, UserRound, X } from 'lucide-react';
+import { ArrowRight, Bot, Check, ChevronDown, CircleAlert, LoaderCircle, LockKeyhole, MessageSquare, Pause, Play, Plus, RefreshCw, Send, ShieldCheck, Sparkles, Target, UserRound, Workflow, X } from 'lucide-react';
 import { api, formatINR } from '../api';
 
 const personas = [
@@ -11,11 +11,11 @@ const personas = [
   { value: 'strategic_bundle', label: 'Strategic bundle buyer', description: 'Prefers a multi-product configuration.' },
 ];
 
-export default function NegotiationArena({ onNotify, onRefresh }) {
+export default function NegotiationArena({ onNotify, onRefresh, onWorkflowUpdate, onGoTwin }) {
   const [products, setProducts] = useState([]);
   const [negotiations, setNegotiations] = useState([]);
   const [selected, setSelected] = useState(null);
-  const [form, setForm] = useState({ buyer_name: 'ProcureMind / A-17', persona: 'cooperative', product_id: '', quantity: 12, buyer_budget: 76000, opening_offer: '' });
+  const [form, setForm] = useState({ buyer_name: 'ProcureMind / A-17', persona: 'cooperative', product_id: '', quantity: 1, buyer_budget: '', opening_offer: '' });
   const [manualOffer, setManualOffer] = useState('');
   const [manualMessage, setManualMessage] = useState('Can you improve the offer?');
   const [loading, setLoading] = useState(false);
@@ -28,10 +28,22 @@ export default function NegotiationArena({ onNotify, onRefresh }) {
   const load = async () => {
     const [p, n] = await Promise.all([api.get('/products'), api.get('/negotiations?limit=40')]);
     setProducts(p); setNegotiations(n);
-    if (!form.product_id && p.length) setForm((x) => ({ ...x, product_id: String(p[0].id), quantity: Math.min(12, p[0].stock) }));
+    if (!form.product_id && p.length) {
+      const firstSellable = p.find((item) => Number(item.stock) > 0) || p[0];
+      setForm((x) => ({
+        ...x,
+        product_id: String(firstSellable.id),
+        quantity: String(Math.max(1, Math.min(2, Number(firstSellable.stock) || 1))),
+        buyer_budget: String(Math.round(Number(firstSellable.unit_price) * 0.94)),
+        opening_offer: String(Math.round(Number(firstSellable.unit_price) * 0.72)),
+      }));
+    }
     if (selected) {
       const refreshed = n.find((x) => x.id === selected.id);
-      if (refreshed) setSelected(refreshed);
+      if (refreshed) { setSelected(refreshed); onWorkflowUpdate?.(refreshed); }
+    } else if (n.length) {
+      setSelected(n[0]);
+      onWorkflowUpdate?.(n[0]);
     }
   };
   useEffect(() => { load().catch((e) => setError(e.message)); }, []);
@@ -42,11 +54,12 @@ export default function NegotiationArena({ onNotify, onRefresh }) {
   const lastBuyer = [...(selected?.transcript || [])].reverse().find((m) => m.role === 'buyer');
   const open = async () => {
     if (!form.product_id) return onNotify('Choose a product first.', 'error');
+    if (!selectedProduct || Number(selectedProduct.stock) < Number(form.quantity)) return onNotify(`Only ${selectedProduct?.stock ?? 0} units are currently available. Reduce the quantity or choose another SKU.`, 'error');
     setLoading(true); setError('');
     try {
       const created = await api.post('/negotiations', { ...form, product_id: Number(form.product_id), quantity: Number(form.quantity), buyer_budget: form.buyer_budget === '' ? null : Number(form.buyer_budget), opening_offer: form.opening_offer === '' ? null : Number(form.opening_offer) });
       setSelected(created.negotiation); setNegotiations((rows) => [created.negotiation, ...rows.filter((x) => x.id !== created.negotiation.id)]);
-      setManualOffer(''); onRefresh?.(); onNotify('Negotiation started. Initial seller offer passed the policy gate.');
+      onWorkflowUpdate?.(created.negotiation); setManualOffer(''); onRefresh?.(); onNotify('Negotiation started. Initial seller offer passed the policy gate.');
     } catch (e) { setError(e.message); onNotify(e.message, 'error'); }
     finally { setLoading(false); }
   };
@@ -68,7 +81,7 @@ export default function NegotiationArena({ onNotify, onRefresh }) {
     setLoading(true);
     try {
       const data = await api.post(`/negotiations/${selected.id}/bundle`, { product_ids: selectedBundleIds });
-      setSelected(data.negotiation);
+      setSelected(data.negotiation); onWorkflowUpdate?.(data.negotiation);
       setNegotiations((rows) => rows.map((x) => x.id === data.negotiation.id ? data.negotiation : x));
       setBundleOpen(false);
       onNotify('Optional bundle attached. It will be revalidated before it is quoted.');
@@ -81,7 +94,7 @@ export default function NegotiationArena({ onNotify, onRefresh }) {
     setLoading(true); setError('');
     try {
       const result = await api.post(`/negotiations/${selected.id}/step`, { auto_buyer: auto, buyer_offer: auto || manualOffer === '' ? null : Number(manualOffer), buyer_message: auto ? null : manualMessage });
-      setSelected(result.negotiation); setNegotiations((rows) => rows.map((x) => x.id === result.negotiation.id ? result.negotiation : x));
+      setSelected(result.negotiation); onWorkflowUpdate?.(result.negotiation); setNegotiations((rows) => rows.map((x) => x.id === result.negotiation.id ? result.negotiation : x));
       setManualOffer(''); onRefresh?.();
       if (result.negotiation.status === 'closed_won') onNotify('Deal closed. Final offer passed deterministic verification.');
       else if (result.negotiation.status === 'closed_lost') onNotify('Negotiation closed without a policy-valid deal.', 'error');
@@ -96,12 +109,18 @@ export default function NegotiationArena({ onNotify, onRefresh }) {
       <div className="setup-grid">
         <label className="field"><span>Buyer agent</span><input value={form.buyer_name} onChange={(e) => setForm({ ...form, buyer_name: e.target.value })}/></label>
         <label className="field"><span>Buyer persona</span><select value={form.persona} onChange={(e) => setForm({ ...form, persona: e.target.value })}>{personas.map((p) => <option value={p.value} key={p.value}>{p.label}</option>)}</select></label>
-        <label className="field product-field"><span>Product</span><select value={form.product_id} onChange={(e) => { const p = products.find((x) => x.id === Number(e.target.value)); setForm({ ...form, product_id: e.target.value, quantity: Math.min(Number(form.quantity), p?.stock || 1) }); }}>{products.map((p) => <option value={p.id} key={p.id}>{p.name} · {formatINR(p.unit_price)}</option>)}</select></label>
-        <label className="field short-field"><span>Quantity</span><input type="number" min="1" max={selectedProduct?.stock || 9999} value={form.quantity} onChange={(e) => setForm({ ...form, quantity: e.target.value })}/></label>
+        <label className="field product-field"><span>Product</span><select value={form.product_id} onChange={(e) => { const p = products.find((x) => x.id === Number(e.target.value)); setForm({ ...form, product_id: e.target.value, quantity: String(Math.max(1, Math.min(Number(form.quantity) || 1, p?.stock || 1))), buyer_budget: p ? String(Math.round(p.unit_price * 0.94)) : '', opening_offer: p ? String(Math.round(p.unit_price * 0.72)) : '' }); }}>{products.map((p) => <option value={p.id} key={p.id} disabled={Number(p.stock) <= 0}>{p.name} · {formatINR(p.unit_price)} · {p.stock} in stock</option>)}</select></label>
+        <label className="field short-field"><span>Quantity</span><input type="number" min="1" max={selectedProduct?.stock || 1} value={form.quantity} onChange={(e) => setForm({ ...form, quantity: e.target.value })}/><small className="field-hint">Available now: {selectedProduct?.stock ?? 0}</small></label>
         <label className="field budget-field"><span>Buyer budget / unit (₹)</span><input type="number" min="1" value={form.buyer_budget} onChange={(e) => setForm({ ...form, buyer_budget: e.target.value })}/></label>
       </div>
       <div className="setup-footer"><div className="persona-caption"><Bot size={15}/><span>{activePersona?.description || 'Buyer simulation profile'}</span></div><button className="primary-button" onClick={open} disabled={loading || !products.length}><Plus size={16}/>{loading ? 'Starting...' : 'Start negotiation'}</button></div>
     </section>
+
+    {selected && <section className="negotiation-flow-next panel">
+      <div className="negotiation-flow-next-mark"><Workflow size={19}/></div>
+      <div className="negotiation-flow-next-copy"><div className="eyebrow">STEP 01 COMPLETE · NEGOTIATION CONTEXT SAVED</div><strong>Carry this exact buyer scenario into the Digital Twin.</strong><p>Product, quantity, buyer profile and latest buyer offer will follow you automatically.</p></div>
+      <button className="primary-button" onClick={() => onGoTwin?.(selected)}><Target size={15}/> Explore deal futures <ArrowRight size={14}/></button>
+    </section>}
 
     <div className="arena-layout">
       <aside className="panel buyer-inspector">
@@ -121,7 +140,7 @@ export default function NegotiationArena({ onNotify, onRefresh }) {
           {bundleOpen && <div className="bundle-picker"><div className="bundle-picker-head"><strong>Optional bundle lines</strong><button className="icon-button" onClick={() => setBundleOpen(false)}><X size={14}/></button></div>{bundleOptions.length ? bundleOptions.map((option) => { const addon = option.lines?.[1]; return <label className="bundle-choice" key={addon.product_id}><input type="checkbox" checked={selectedBundleIds.includes(addon.product_id)} onChange={(e) => setSelectedBundleIds((ids) => e.target.checked ? [...ids, addon.product_id].slice(0, 3) : ids.filter((id) => id !== addon.product_id))}/><span><strong>{addon.name}</strong><small>{formatINR(addon.unit_price)} / unit · {formatINR(option.gross_profit)} combined gross profit</small></span></label>; }) : <small className="empty-inline">No in-stock compatible add-ons found.</small>}<button className="primary-button full" onClick={saveBundle} disabled={loading || selectedBundleIds.length > 3}>Attach selected add-ons</button></div>}
           <button className="outline-button full" onClick={() => { setForm({ ...form, product_id: String(selected.product_id), persona: selected.persona, quantity: selected.quantity, buyer_budget: selected.buyer_budget }); }}><RefreshCw size={14}/> Reuse scenario</button>
         </> : <div className="empty-state"><div className="empty-icon"><MessageSquare size={20}/></div><strong>Start a negotiation</strong><p>Configure a buyer scenario above to begin.</p></div>}
-        <div className="scenario-history"><div className="eyebrow">RECENT SESSIONS</div>{negotiations.slice(0, 5).map((n) => <button key={n.id} className={`history-item ${selected?.id === n.id ? 'selected' : ''}`} onClick={() => setSelected(n)}><span className="history-status"/><span><strong>{n.product_name}</strong><small>{n.persona.replaceAll('_', ' ')} · R{n.round_number}</small></span><ChevronDown size={14}/></button>)}</div>
+        <div className="scenario-history"><div className="eyebrow">RECENT SESSIONS</div>{negotiations.slice(0, 5).map((n) => <button key={n.id} className={`history-item ${selected?.id === n.id ? 'selected' : ''}`} onClick={() => { setSelected(n); onWorkflowUpdate?.(n); }}><span className="history-status"/><span><strong>{n.product_name}</strong><small>{n.persona.replaceAll('_', ' ')} · R{n.round_number}</small></span><ChevronDown size={14}/></button>)}</div>
       </aside>
 
       <section className="panel conversation-panel">
@@ -144,7 +163,7 @@ export default function NegotiationArena({ onNotify, onRefresh }) {
             {!autoMode && <div className="manual-composer"><input type="number" placeholder="Buyer offer per unit (₹)" value={manualOffer} onChange={(e) => setManualOffer(e.target.value)}/><input placeholder="Buyer message or counteroffer..." value={manualMessage} onChange={(e) => setManualMessage(e.target.value)}/></div>}
             <div className="composer-actions"><span className="composer-note"><ShieldCheck size={13}/> Seller decisions are checked before execution.</span><button className="primary-button" onClick={() => step(autoMode)} disabled={loading || selected.status !== 'active'}>{loading ? <LoaderCircle className="spin" size={16}/> : autoMode ? <Play size={15}/> : <Send size={15} />}{autoMode ? 'Simulate next round' : 'Send buyer response'}<ArrowRight size={14}/></button></div>
           </div>
-        </> : <div className="empty-conversation"><div className="empty-illustration"><MessageSquare size={28}/><Sparkles size={17}/></div><h3>Your negotiation channel is ready</h3><p>Start a session to inspect the buyer-seller protocol, offer validation and decision trace.</p></div>}
+        </> : <div className="empty-conversation"><div className="empty-illustration"><MessageSquare size={28}/><Sparkles size={17}/></div><h3>Your negotiation channel is ready</h3><p>Choose an in-stock product, set the buyer profile and start a conversation. The next step will carry this session into the Digital Twin.</p></div>}
       </section>
     </div>
     {error && <div className="inline-error"><CircleAlert size={15}/>{error}</div>}

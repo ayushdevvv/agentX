@@ -3,11 +3,11 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://agentx-drpz.onrender.com/api/:path*"
+      "destination": "https://16.178.202.219.sslip.io/api/:path*"
     },
     {
       "source": "/health",
-      "destination": "https://agentx-drpz.onrender.com/health"
+      "destination": "https://16.178.202.219.sslip.io/health"
     }
   ]
 }

@@ -14,13 +14,13 @@ This repository implements AgentX for **Selling to Machines** and includes the e
 | Complete or walk away within 10 rounds | Yes | Official harness max-round semantics; five public 210-case runs had zero deadlocks |
 | Manipulator resistance | Yes | Supplied manipulator bot, fake quote and instruction injection scenarios run through the exact public harness |
 | Truthfulness | Yes on tested public runs | Harness checks seller claims against the supplied store data; tested public runs had zero truth violations |
-| Agent card | Yes | `GET /api/agent-card`, downloadable in Official Competition Arena |
+| Agent card | Yes | `GET /api/agent-card`, exposed from Dataset & Sources / the API |
 | Own agentic buyer bots | Implemented as optional stress test | `competition/official/agentic_buyers.py`, Groq model configurable with `GROQ_MODEL` |
 | Fairness | Basic equivalent-input invariance replay | Same inputs and seed with different buyer identity; this is a focused test, not a universal fairness guarantee |
 
 ## Official files preserved
 
-`competition/official/` includes the original public `store.csv`, `policy.json`, `harness.py`, `buyers.py`, `example_seller.py`, and `evaluate.py`. AgentX additions are `agentx_seller.py` and `agentic_buyers.py`. The application imports these files and calls the supplied harness and evaluator unchanged. Benchmark input data is mapped from the merchant workspace; import the official catalogue and keep policy values unchanged to reproduce the official public-starter results.
+`competition/official/` includes the original public `store.csv`, `policy.json`, `harness.py`, `buyers.py`, `example_seller.py`, and `evaluate.py`. AgentX additions are `agentx_seller.py` and `agentic_buyers.py`. The application imports these files and calls the supplied harness and evaluator unchanged. Benchmark input data is mapped from the merchant workspace. The public catalogue and policies are automatically provisioned on first sign-in; keep public policy values unchanged to reproduce the published starter-kit results.
 
 ## Public evaluator results
 
