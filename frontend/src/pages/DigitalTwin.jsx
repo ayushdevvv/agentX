@@ -4,6 +4,7 @@ import {
   Sparkles, Target, X,
 } from 'lucide-react';
 import { api, formatINR } from '../api';
+import GuidedFutures from '../components/GuidedFutures.jsx';
 
 const PERSONAS = [
   ['cooperative', 'Cooperative'],
@@ -364,6 +365,7 @@ export default function DigitalTwin({ initialContext, onNotify, onNextStep }) {
       {result && (
         <>
           <InventoryNotice inventory={result.inventory} />
+          <GuidedFutures result={result} product={product} onToast={(m) => onNotify?.(m)} />
           <section className="recommendation-banner">
             <div className="recommendation-icon"><Sparkles size={21} /></div>
             <div className="recommendation-copy">

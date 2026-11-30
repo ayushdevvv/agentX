@@ -17,7 +17,7 @@ const capabilities = [
 export default function LandingPage({ onLaunch, onCreateAccount, onSignIn, user }) {
   return <main className="landing-shell">
     <header className="landing-nav">
-      <a className="landing-brand" href="#top" aria-label="AgentX home"><span className="landing-logo"><Sparkles size={21}/></span><span><strong>AgentX</strong><small>COMMERCE INTELLIGENCE</small></span></a>
+      <a className="landing-brand" href="#top" aria-label="NEGOTRIX home"><span className="landing-logo"><Sparkles size={20}/></span><span className="wordmark">NEGOTRIX</span></a>
       <nav className="landing-links"><a href="#capabilities">Platform</a><a href="#workflow">How it works</a><a href="#trust">Trust architecture</a></nav>
       <div className="landing-actions">
         {user ? <span className="landing-user">{user.display_name}</span> : <button className="landing-link-button" onClick={onSignIn}>Sign in</button>}
@@ -29,15 +29,15 @@ export default function LandingPage({ onLaunch, onCreateAccount, onSignIn, user 
       <div className="landing-hero-copy">
         <div className="landing-kicker"><span className="landing-pulse"/> AUTONOMOUS COMMERCE · SELLER INTELLIGENCE</div>
         <h1>Commerce moves at the speed of <em>agents.</em></h1>
-        <p>AgentX is a policy-verified seller agent for autonomous commerce. It negotiates with machine buyers, protects store economics and makes every offer accountable to real catalogue data.</p>
-        <div className="landing-hero-actions"><button className="landing-primary" onClick={onLaunch}>Enter AgentX <ArrowRight size={17}/></button><button className="landing-secondary" onClick={onCreateAccount}>Create merchant workspace</button></div>
+        <p>NEGOTRIX is a policy-verified seller agent for autonomous commerce. It negotiates with machine buyers, protects store economics and makes every offer accountable to real catalogue data.</p>
+        <div className="landing-hero-actions"><button className="landing-primary" onClick={onLaunch}>Enter NEGOTRIX <ArrowRight size={17}/></button><button className="landing-secondary" onClick={onCreateAccount}>Create merchant workspace</button></div>
         <div className="landing-proof-row"><span><ShieldCheck size={15}/> Deterministic policy gate</span><span><LockKeyhole size={15}/> Isolated merchant workspace</span><span><BadgeCheck size={15}/> Official JSON protocol</span></div>
       </div>
-      <div className="landing-hero-visual" aria-label="AgentX seller intelligence preview">
+      <div className="landing-hero-visual" aria-label="NEGOTRIX seller intelligence preview">
         <div className="hero-orbit orbit-one"/><div className="hero-orbit orbit-two"/>
         <div className="hero-float hero-float-top"><span className="float-icon violet"><BrainCircuit size={17}/></span><span><small>DECISION ENGINE</small><strong>Counterfactual planning</strong></span><BadgeCheck size={16}/></div>
         <div className="hero-terminal">
-          <div className="terminal-head"><div><i/><i/><i/></div><span>AGENTX / SELLER CORE</span><span className="terminal-live">DECISION TRACE</span></div>
+          <div className="terminal-head"><div><i/><i/><i/></div><span>NEGOTRIX / SELLER CORE</span><span className="terminal-live">DECISION TRACE</span></div>
           <div className="terminal-content">
             <div className="terminal-label">INCOMING BUYER MESSAGE <span>ROUND 04 / 10</span></div>
             <div className="terminal-buyer">“We can close today if you can improve the bundle price.”</div>
@@ -61,7 +61,7 @@ export default function LandingPage({ onLaunch, onCreateAccount, onSignIn, user 
     </section>
 
     <section className="landing-section" id="capabilities">
-      <div className="landing-section-heading"><div><div className="landing-kicker">THE AGENTX PLATFORM</div><h2>More than a negotiating chatbot.</h2></div><p>A commercial decision system that reasons, simulates, verifies and executes within the store owner's rules.</p></div>
+      <div className="landing-section-heading"><div><div className="landing-kicker">THE NEGOTRIX PLATFORM</div><h2>More than a negotiating chatbot.</h2></div><p>A commercial decision system that reasons, simulates, verifies and executes within the store owner's rules.</p></div>
       <div className="landing-capability-grid">{capabilities.map((item, index) => { const Icon = item.icon; return <article className="landing-capability" key={item.title}><div className="capability-icon"><Icon size={21}/></div><span className="capability-index">0{index + 1}</span><h3>{item.title}</h3><p>{item.text}</p></article>; })}</div>
     </section>
 
@@ -72,7 +72,6 @@ export default function LandingPage({ onLaunch, onCreateAccount, onSignIn, user 
 
     <section className="landing-trust" id="trust"><div className="trust-copy"><div className="landing-kicker">THE TRUST BOUNDARY</div><h2>The model can recommend.<br/><em>The policy engine decides.</em></h2><p>Groq-powered reasoning can interpret buyer behaviour and suggest a strategy. It cannot change store prices, invent stock, bypass margin floors or approve its own offer. Every action is checked against merchant-owned data.</p><button className="landing-secondary" onClick={onLaunch}>Explore the workspace <ArrowRight size={16}/></button></div><div className="trust-stack"><div><span className="trust-stack-icon"><Boxes size={17}/></span><span><strong>Merchant catalogue</strong><small>Price, cost, stock and product facts</small></span><BadgeCheck size={17}/></div><div><span className="trust-stack-icon"><LockKeyhole size={17}/></span><span><strong>Business policy</strong><small>Category margin, discount and quantity limits</small></span><BadgeCheck size={17}/></div><div><span className="trust-stack-icon"><Target size={17}/></span><span><strong>Independent verifier</strong><small>Deterministic approval before execution</small></span><BadgeCheck size={17}/></div></div></section>
 
-    <section className="landing-cta"><div><div className="landing-kicker">AGENTX COMMERCE</div><h2>Make every deal earn its place.</h2><p>Connect your store data. Set your commercial boundaries. Put your seller agent to work.</p></div><button className="landing-primary" onClick={onLaunch}>Launch workspace <ArrowRight size={17}/></button></section>
-    <footer className="landing-footer"><a className="landing-brand" href="#top"><span className="landing-logo"><Sparkles size={17}/></span><span><strong>AgentX</strong><small>COMMERCE INTELLIGENCE</small></span></a><span>Built for autonomous buyer–seller commerce.</span><span>Techfest 2026–27 · Challenge 2</span></footer>
+        <footer className="landing-footer"><a className="landing-brand" href="#top"><span className="landing-logo"><Sparkles size={17}/></span><span className="wordmark small">NEGOTRIX</span></a><span>Built for autonomous buyer–seller commerce.</span><span>Techfest 2026–27 · Challenge 2</span></footer>
   </main>;
 }

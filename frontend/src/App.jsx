@@ -176,9 +176,9 @@ export default function App() {
   return (
     <div className={`app-shell ${sidebarOpen ? '' : 'sidebar-collapsed'}`}>
       <aside className="sidebar">
-        <div className="brand-lockup" role="button" tabIndex={0} onClick={() => setPage('landing')} onKeyDown={(event) => event.key === 'Enter' && setPage('landing')} title="Go to AgentX home">
+        <div className="brand-lockup" role="button" tabIndex={0} onClick={() => setPage('landing')} onKeyDown={(event) => event.key === 'Enter' && setPage('landing')} title="Go to NEGOTRIX home">
           <div className="brand-mark"><Sparkles size={19} strokeWidth={2.2}/></div>
-          <div className="brand-name-wrap"><div className="brand-name">AgentX</div><div className="brand-subtitle">COMMERCE</div></div>
+          <div className="brand-name-wrap"><div className="brand-name wordmark">NEGOTRIX</div><div className="brand-subtitle">COMMERCE</div></div>
           <button className="icon-button sidebar-collapse" aria-label="Collapse sidebar" onClick={(event) => { event.stopPropagation(); setSidebarOpen(false); }}><PanelLeftClose size={17}/></button>
         </div>
         <nav className="side-nav">
@@ -207,7 +207,7 @@ export default function App() {
 
       <main className="main-area">
         <header className="topbar">
-          <div className="breadcrumbs"><span>AgentX Commerce</span><ChevronRight size={14}/><strong>{current[0]}</strong></div>
+          <div className="breadcrumbs"><span>NEGOTRIX</span><ChevronRight size={14}/><strong>{current[0]}</strong></div>
           <div className="topbar-actions">
             {user && <div className="model-status" title={system?.llm_enabled ? `Groq ${system.llm_model}` : 'Configure GROQ_API_KEY on the server'}><span className="status-dot"/>{system?.llm_enabled ? 'GPT-OSS 120B' : 'AI not configured'}</div>}
             {!user ? <div className="auth-actions"><button className="auth-signin" onClick={() => openAuth('login')}>Sign in</button><button className="auth-create" onClick={() => openAuth('register')}>Create account</button></div> : <div className="connection-pill" title="Private workspace session active"><span className="status-dot"/></div>}
@@ -239,7 +239,7 @@ export default function App() {
             {page === 'store' && <StorePolicies onNotify={notify}/>}
             {page === 'dataset' && <DataCentre onNotify={notify}/>}
           </PageErrorBoundary>}
-          <footer className="app-footer"><span>AgentX Commerce</span><span>Model the future. Verify the offer. Protect the deal.</span><span>v1.2.0</span></footer>
+          <footer className="app-footer"><span>NEGOTRIX</span><span>Model the future. Verify the offer. Protect the deal.</span><span>v1.2.0</span></footer>
         </div>
       </main>
       {authOpen && <AuthModal mode={authMode} onClose={() => setAuthOpen(false)} onAuthenticated={onAuthenticated}/>}
