@@ -12,7 +12,7 @@ export default class PageErrorBoundary extends React.Component {
   }
 
   componentDidCatch(error, info) {
-    console.error(`[AgentX] ${this.props.pageName || 'Workspace page'} render failed`, error, info);
+    console.error(`[NEGOTRIX] ${this.props.pageName || 'Workspace page'} render failed`, error, info);
   }
 
   render() {
@@ -23,7 +23,7 @@ export default class PageErrorBoundary extends React.Component {
         <div className="page-render-error-copy">
           <div className="eyebrow">WORKSPACE SECTION ERROR</div>
           <h2>{this.props.pageName || 'This section'} could not be opened</h2>
-          <p>The rest of AgentX is still available. Reload the application or return to the workspace overview.</p>
+          <p>The rest of NEGOTRIX is still available. Reload the application or return to the workspace overview.</p>
           <details><summary>Technical details</summary><pre>{String(this.state.error?.message || this.state.error)}</pre></details>
           <div className="page-render-error-actions">
             <button className="primary-button" onClick={() => window.location.reload()}><RefreshCw size={15}/> Reload application</button>

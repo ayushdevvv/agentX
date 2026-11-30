@@ -23,7 +23,7 @@ def _database_url() -> str:
 
 
 class Settings:
-    app_name = os.getenv("APP_NAME", "AgentX Commerce")
+    app_name = os.getenv("APP_NAME", "NEGOTRIX")
     environment = os.getenv("ENVIRONMENT", "development").strip().lower()
     database_url = _database_url()
     cors_origins = os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")

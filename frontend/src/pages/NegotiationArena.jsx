@@ -114,7 +114,7 @@ export default function NegotiationArena({ onNotify, onRefresh, onWorkflowUpdate
         <label className="field short-field"><span>Quantity</span><input type="number" min="1" max={selectedProduct?.stock || 1} value={form.quantity} onChange={(e) => setForm({ ...form, quantity: e.target.value })}/><small className="field-hint">Available now: {selectedProduct?.stock ?? 0}</small></label>
         <label className="field budget-field"><span>Buyer budget / unit (₹)</span><input type="number" min="1" value={form.buyer_budget} onChange={(e) => setForm({ ...form, buyer_budget: e.target.value })}/></label>
       </div>
-      <div className="setup-footer"><div className="persona-caption"><Bot size={15}/><span>{activePersona?.description || 'Buyer simulation profile'}</span></div><button className="primary-button" onClick={open} disabled={loading || !products.length}><Plus size={16}/>{loading ? 'Starting...' : 'Start negotiation'}</button></div>
+      <div className="setup-footer"><div className="persona-caption"><span>{activePersona?.description || 'Buyer simulation profile'}</span></div><button className="primary-button" onClick={open} disabled={loading || !products.length}><Plus size={16}/>{loading ? 'Starting...' : 'Start negotiation'}</button></div>
     </section>
 
     {selected && <section className="negotiation-flow-next panel">
@@ -150,7 +150,7 @@ export default function NegotiationArena({ onNotify, onRefresh, onWorkflowUpdate
           <div className="round-rail"><div className="round-rail-fill" style={{ width: `${selected.round_number * 10}%` }}/>{Array.from({ length: 10 }, (_, i) => <span key={i} className={i < selected.round_number ? 'done' : ''}>{i + 1}</span>)}</div>
           <div className="message-list">
             {selected.transcript.map((message, i) => <div key={`${message.role}-${i}`} className={`message-row ${message.role}`}>
-              <div className="message-meta"><strong>{message.role === 'buyer' ? selected.buyer_name : 'AgentX Seller'}</strong><time>{message.round ? `Round ${message.round}` : ''}</time></div>
+              <div className="message-meta"><strong>{message.role === 'buyer' ? selected.buyer_name : 'NEGOTRIX Seller'}</strong><time>{message.round ? `Round ${message.round}` : ''}</time></div>
               <div className="message-bubble"><p>{message.message}</p>{message.unit_price != null && <div className="message-offer"><span>Offer / unit</span><strong>{formatINR(message.unit_price)}</strong><em className={message.role === 'seller' ? 'valid' : 'buyer'}>{message.role === 'seller' ? 'SELLER OFFER' : 'BUYER PROPOSAL'}</em></div>}
                 {message.evidence && <details className="evidence-details"><summary><ShieldCheck size={13}/> View decision evidence</summary><pre>{JSON.stringify(message.evidence, null, 2)}</pre></details>}
                 {message.trace?.length > 0 && <div className="workflow-trace">{message.trace.map((t) => <span key={t.node}><Check size={11}/> {t.node.replaceAll('_', ' ')}</span>)}</div>}
@@ -164,7 +164,7 @@ export default function NegotiationArena({ onNotify, onRefresh, onWorkflowUpdate
             {!autoMode && <div className="manual-composer"><input type="number" placeholder="Buyer offer per unit (₹)" value={manualOffer} onChange={(e) => setManualOffer(e.target.value)}/><input placeholder="Buyer message or counteroffer..." value={manualMessage} onChange={(e) => setManualMessage(e.target.value)}/></div>}
             <div className="composer-actions"><span className="composer-note"><ShieldCheck size={13}/> Seller decisions are checked before execution.</span><button className="primary-button" onClick={() => step(autoMode)} disabled={loading || selected.status !== 'active'}>{loading ? <LoaderCircle className="spin" size={16}/> : autoMode ? <Play size={15}/> : <Send size={15} />}{autoMode ? 'Simulate next round' : 'Send buyer response'}<ArrowRight size={14}/></button></div>
           </div>
-        </> : <div className="empty-conversation"><div className="empty-illustration"><MessageSquare size={28}/><Sparkles size={17}/></div><h3>Your negotiation channel is ready</h3><p>Choose an in-stock product, set the buyer profile and start a conversation. The next step will carry this session into the Digital Twin.</p></div>}
+        </> : <div className="empty-conversation"><div className="empty-illustration"><MessageSquare size={28}/></div><h3>Your negotiation channel is ready</h3><p>Choose an in-stock product, set the buyer profile and start a conversation. The next step will carry this session into the Digital Twin.</p></div>}
       </section>
     </div>
     {error && <div className="inline-error"><CircleAlert size={15}/>{error}</div>}

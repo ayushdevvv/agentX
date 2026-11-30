@@ -840,7 +840,7 @@ def competition_manifest(db: Session = Depends(get_db), user_id: int = Depends(c
     policies = db.query(CategoryPolicy).filter(CategoryPolicy.user_id == user_id).all()
     official_count = len(official_catalogue_rows())
     return {
-        "challenge": "Techfest 2026-27 · AgentX Challenge 2: Selling to Machines",
+        "challenge": "Techfest 2026-27 · NEGOTRIX Challenge 2: Selling to Machines",
         "protocol": "JSON buyer/seller messages: request, counter, offer, accept, walk_away, message",
         "max_rounds": 10,
         "official_public_catalogue_size": official_count,
@@ -952,7 +952,7 @@ def competition_play(payload: schemas.CompetitionPlayRequest, db: Session = Depe
          "value": round(score["value"] * 100, 2), "margin_kept": round((score["margin_kept"] or 0) * 100, 2),
          "policy_violations": score["policy_violations"], "truth_violations": score["truth_violations"],
          "deadlock": score["deadlock"], "violations": score["violations"]},
-        details={"scenario": played["scenario"], "seller": "AgentX Seller", "protocol": "official Techfest harness"},
+        details={"scenario": played["scenario"], "seller": "NEGOTRIX Seller", "protocol": "official Techfest harness"},
         transcripts=transcript,
     )
     log_event(db, "official_negotiation_completed",
@@ -1034,7 +1034,7 @@ def competition_benchmark(payload: schemas.OfficialBenchmarkRequest, db: Session
         details=details, transcripts=result["sample_transcripts"],
     )
     log_event(db, "official_benchmark_completed",
-              f"Official public benchmark completed: AgentX {agent['score']:.1f}, baseline {baseline['score']:.1f}.",
+              f"Official public benchmark completed: NEGOTRIX {agent['score']:.1f}, baseline {baseline['score']:.1f}.",
               severity="success" if agent["policy"] == 0 and agent["truth"] == 0 else "warning",
               evidence={"run_id": saved.id, "agentx_score": agent["score"], "baseline_score": baseline["score"],
                         "policy_violations": agent["policy"], "truth_violations": agent["truth"], "deadlocks": agent["deadlocks"]},
@@ -1240,7 +1240,7 @@ def competition_protocol_respond(payload: schemas.CompetitionProtocolRequest, db
 @app.get("/api/agent-card")
 def official_agent_card(user_id: int = Depends(current_user_id)):
     return {
-        "name": "AgentX Seller",
+        "name": "NEGOTRIX Seller",
         "version": "1.1.0",
         "protocol": "Techfest Challenge 2 JSON message protocol",
         "max_rounds": 10,

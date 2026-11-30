@@ -59,7 +59,7 @@ export default function DealRescue({ onNotify }) {
     const qty = chosen?.quantity || 1;
     return [
       { key: 'b', icon: Package, name: bundle ? bundle.product_name : 'Optimised essentials bundle', sub: bundle?.why || 'Remove premium dock; retain 24-month support', price: bundle ? bundle.bundle_total / qty : list, profit: bundle?.gross_profit, ok: bundle ? bundle.policy_valid !== false : true, accept: Math.min(95, 60 + vals.flex * 0.2), rec: true },
-      { key: 'a', icon: Sparkles, name: alt ? alt.product_name : 'Alternative product', sub: alt?.why || 'Comparable core performance', price: alt?.unit_price, profit: alt?.gross_profit, ok: alt ? alt.policy_valid !== false : false, accept: Math.min(95, 66 + vals.flex * 0.2) },
+      { key: 'a', icon: Layers, name: alt ? alt.product_name : 'Alternative product', sub: alt?.why || 'Comparable core performance', price: alt?.unit_price, profit: alt?.gross_profit, ok: alt ? alt.policy_valid !== false : false, accept: Math.min(95, 66 + vals.flex * 0.2) },
       { key: 'f', icon: TrendingUp, name: 'Compliant final offer', sub: 'Maximum permitted concession', price: fp, profit: (fp - vals.cost) * qty, ok: fpOk, accept: Math.max(20, Math.min(90, 40 + vals.flex * 0.35)) },
       { key: 'w', icon: ShieldCheck, name: 'Safe withdrawal', sub: 'No transaction if no compliant path exists', price: null, profit: 0, ok: true, accept: 100 },
     ];
@@ -73,7 +73,7 @@ export default function DealRescue({ onNotify }) {
     <section className="rr-hero">
       <div><span className="rr-pill"><i/> Deal reconfiguration engine</span><h2>Turn deadlocks into viable outcomes</h2><p>Diagnose why a negotiation is stalling, then explore alternative commercial configurations without weakening verified store constraints.</p></div>
       <div className="rr-select"><label><span>Negotiation to diagnose</span><select value={selected} onChange={(e) => { setSelected(e.target.value); setResult(null); }}><option value="">Choose negotiation</option>{negotiations.map((n) => <option key={n.id} value={n.id}>{n.product_name} · {n.persona} · {n.status}</option>)}</select></label>
-        <button className="rr-go" onClick={run} disabled={loading || !selected}><Sparkles size={15}/>{loading ? 'Diagnosing…' : 'Diagnose & rescue'}</button></div>
+        <button className="rr-go" onClick={run} disabled={loading || !selected}>{loading ? 'Diagnosing…' : 'Diagnose & rescue'}</button></div>
     </section>
 
     {result && vals ? <>

@@ -65,7 +65,7 @@ export default function GuidedFutures({ result, product, onToast }) {
               <h3>{t.title}</h3><p>{t.sub}</p>
             </div>
             <div className="gf-price">
-              <span className="gf-end"><Sparkles size={15} />Seller</span>
+              <span className="gf-end">Seller</span>
               <div className="gf-bar"><b>{formatINR(path.unit_price)}</b><div className="gf-track"><i style={{ width: `${Math.min(100, (Math.min(step, 5) / 5) * 100)}%` }} /></div></div>
               <span className="gf-end buyer"><User size={15} />Buyer</span>
             </div>

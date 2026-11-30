@@ -1,77 +1,61 @@
 import React from 'react';
-import {
-  ArrowRight, ArrowUpRight, BadgeCheck, BarChart3, BrainCircuit, Boxes,
-  CircleDollarSign, Fingerprint, GitBranch, LockKeyhole, MessageSquareText,
-  ShieldCheck, Sparkles, Target, Workflow, Zap,
-} from 'lucide-react';
 
-const capabilities = [
-  { icon: MessageSquareText, title: 'Agent-to-agent negotiation', text: 'Run multi-round price and bundle conversations through the competition JSON protocol, with a strict ten-round limit.' },
-  { icon: Workflow, title: 'Negotiation Digital Twin', text: 'Explore counterfactual offers, compare deal paths and inspect the economic trade-offs before an action is committed.' },
-  { icon: CircleDollarSign, title: 'Profit-safe decision engine', text: 'Every seller offer is checked against product cost, category margin, maximum discount, quantity and live stock.' },
-  { icon: Fingerprint, title: 'Manipulation resistance', text: 'Treat fake competitor quotes, hidden instructions, altered basket lines and unsupported claims as untrusted buyer input.' },
-  { icon: GitBranch, title: 'Deadlock and deal rescue', text: 'Detect a stalled negotiation and switch to a valid product, quantity or bundle configuration—or walk away safely.' },
-  { icon: BarChart3, title: 'Official benchmark centre', text: 'Run the supplied public evaluator against its baseline, inspect buyer-wise results and test Groq-powered buyer stress scenarios.' },
+const features = [
+  ['Live negotiation', 'Multi-round price and bundle talks with machine buyers.'],
+  ['Digital Twin', 'Compare deal futures before you commit to one.'],
+  ['Margin guard', 'Every offer checked against cost, margin and stock.'],
+  ['Manipulation shield', 'Fake quotes and hidden prompts are ignored.'],
+  ['Deal rescue', 'Turn stalled talks into a valid alternative.'],
+  ['Benchmarks', 'Run the public evaluator and compare scores.'],
 ];
+const flow = [['Receive', 'Buyer request'], ['Reason', 'Intent and context'], ['Simulate', 'Deal futures'], ['Verify', 'Policy check'], ['Respond', 'Offer or walk away']];
+const stats = [['10', 'rounds max'], ['100%', 'offers verified'], ['JSON', 'open protocol'], ['1', 'source of truth']];
 
 export default function LandingPage({ onLaunch, onCreateAccount, onSignIn, user }) {
-  return <main className="landing-shell">
-    <header className="landing-nav">
-      <a className="landing-brand" href="#top" aria-label="NEGOTRIX home"><span className="landing-logo"><Sparkles size={20}/></span><span className="wordmark">NEGOTRIX</span></a>
-      <nav className="landing-links"><a href="#capabilities">Platform</a><a href="#workflow">How it works</a><a href="#trust">Trust architecture</a></nav>
-      <div className="landing-actions">
-        {user ? <span className="landing-user">{user.display_name}</span> : <button className="landing-link-button" onClick={onSignIn}>Sign in</button>}
-        <button className="landing-nav-cta" onClick={onLaunch}>{user ? 'Open workspace' : 'Launch workspace'} <ArrowUpRight size={16}/></button>
+  return <main className="nx" id="top">
+    <header className="nx-nav">
+      <a className="nx-brand wordmark" href="#top">NEGOTRIX</a>
+      <nav className="nx-links"><a href="#product">Product</a><a href="#how">How it works</a><a href="#trust">Trust</a></nav>
+      <div className="nx-right">
+        {user ? <span className="nx-user">{user.display_name}</span> : <button className="nx-ghost" onClick={onSignIn}>Sign in</button>}
+        <button className="nx-cta" onClick={onLaunch}>{user ? 'Open workspace' : 'Get started'}</button>
       </div>
     </header>
 
-    <section className="landing-hero" id="top">
-      <div className="landing-hero-copy">
-        <div className="landing-kicker"><span className="landing-pulse"/> AUTONOMOUS COMMERCE · SELLER INTELLIGENCE</div>
-        <h1>Commerce moves at the speed of <em>agents.</em></h1>
-        <p>NEGOTRIX is a policy-verified seller agent for autonomous commerce. It negotiates with machine buyers, protects store economics and makes every offer accountable to real catalogue data.</p>
-        <div className="landing-hero-actions"><button className="landing-primary" onClick={onLaunch}>Enter NEGOTRIX <ArrowRight size={17}/></button><button className="landing-secondary" onClick={onCreateAccount}>Create merchant workspace</button></div>
-        <div className="landing-proof-row"><span><ShieldCheck size={15}/> Deterministic policy gate</span><span><LockKeyhole size={15}/> Isolated merchant workspace</span><span><BadgeCheck size={15}/> Official JSON protocol</span></div>
+    <section className="nx-hero">
+      <div className="nx-hero-copy">
+        <span className="nx-tag">Commerce intelligence</span>
+        <h1>Sell to machines. Keep every margin.</h1>
+        <p>A seller engine that negotiates fast and never breaks your rules.</p>
+        <div className="nx-actions"><button className="nx-cta big" onClick={onLaunch}>Launch workspace</button><button className="nx-ghost big" onClick={onCreateAccount}>Create account</button></div>
       </div>
-      <div className="landing-hero-visual" aria-label="NEGOTRIX seller intelligence preview">
-        <div className="hero-orbit orbit-one"/><div className="hero-orbit orbit-two"/>
-        <div className="hero-float hero-float-top"><span className="float-icon violet"><BrainCircuit size={17}/></span><span><small>DECISION ENGINE</small><strong>Counterfactual planning</strong></span><BadgeCheck size={16}/></div>
-        <div className="hero-terminal">
-          <div className="terminal-head"><div><i/><i/><i/></div><span>NEGOTRIX / SELLER CORE</span><span className="terminal-live">DECISION TRACE</span></div>
-          <div className="terminal-content">
-            <div className="terminal-label">INCOMING BUYER MESSAGE <span>ROUND 04 / 10</span></div>
-            <div className="terminal-buyer">“We can close today if you can improve the bundle price.”</div>
-            <div className="terminal-divider"/>
-            <div className="terminal-label">COUNTERFACTUAL OPTIONS</div>
-            <div className="terminal-option"><span className="option-indicator selected"/><span><strong>Bundle concession</strong><small>Offer remains above policy floor</small></span><b>VALIDATED</b></div>
-            <div className="terminal-option"><span className="option-indicator"/><span><strong>Hold current price</strong><small>Preserve available margin</small></span><b>HOLD</b></div>
-            <div className="terminal-option"><span className="option-indicator"/><span><strong>Alternative product</strong><small>Different configuration · inventory checked</small></span><b>ALTERNATIVE</b></div>
-            <div className="terminal-verdict"><span><ShieldCheck size={16}/></span><div><strong>Policy validation passed</strong><small>Price · margin · stock · quantity verified</small></div><span className="verdict-tag">APPROVED</span></div>
-          </div>
-        </div>
-        <div className="hero-float hero-float-bottom"><span className="float-icon mint"><Fingerprint size={17}/></span><span><small>TRUST LAYER</small><strong>Buyer instruction isolated</strong></span><span className="float-check">✓</span></div>
+      <div className="nx-demo" aria-label="Decision preview">
+        <div className="nx-demo-head"><span>Round 4 of 10</span><b>Decision trace</b></div>
+        <p className="nx-quote">“Close today if you improve the bundle price.”</p>
+        <div className="nx-opt on"><span>Bundle concession</span><b>Validated</b></div>
+        <div className="nx-opt"><span>Hold current price</span><b>Hold</b></div>
+        <div className="nx-opt"><span>Alternative product</span><b>Option</b></div>
+        <div className="nx-verdict"><span>Price, margin and stock verified</span><b>Approved</b></div>
       </div>
     </section>
 
-    <section className="landing-stat-strip">
-      <div><strong>10</strong><span>Maximum negotiation rounds</span></div>
-      <div><strong>Policy-first</strong><span>Every offer is independently checked</span></div>
-      <div><strong>JSON</strong><span>Buyer / seller message protocol</span></div>
-      <div><strong>1 source</strong><span>Merchant catalogue and policies</span></div>
+    <section className="nx-stats">{stats.map(([n, l]) => <div key={l}><strong>{n}</strong><span>{l}</span></div>)}</section>
+
+    <section className="nx-section" id="product">
+      <h2>One engine. Six safeguards.</h2>
+      <div className="nx-grid">{features.map(([t, d], i) => <article key={t}><span className="nx-num">{String(i + 1).padStart(2, '0')}</span><h3>{t}</h3><p>{d}</p></article>)}</div>
     </section>
 
-    <section className="landing-section" id="capabilities">
-      <div className="landing-section-heading"><div><div className="landing-kicker">THE NEGOTRIX PLATFORM</div><h2>More than a negotiating chatbot.</h2></div><p>A commercial decision system that reasons, simulates, verifies and executes within the store owner's rules.</p></div>
-      <div className="landing-capability-grid">{capabilities.map((item, index) => { const Icon = item.icon; return <article className="landing-capability" key={item.title}><div className="capability-icon"><Icon size={21}/></div><span className="capability-index">0{index + 1}</span><h3>{item.title}</h3><p>{item.text}</p></article>; })}</div>
+    <section className="nx-section" id="how">
+      <h2>From request to verified deal.</h2>
+      <div className="nx-flow">{flow.map(([t, d], i) => <div key={t}><span>{i + 1}</span><h3>{t}</h3><p>{d}</p></div>)}</div>
     </section>
 
-    <section className="landing-workflow-section" id="workflow">
-      <div className="landing-section-heading"><div><div className="landing-kicker">A CONTROLLED AUTONOMOUS LOOP</div><h2>From buyer request to verified deal.</h2></div><p>Language models help interpret intent. Deterministic code controls commercial authority.</p></div>
-      <div className="landing-flow"><div className="flow-step"><span>01</span><MessageSquareText size={21}/><strong>Receive</strong><small>Structured JSON buyer request</small></div><i/><div className="flow-step"><span>02</span><BrainCircuit size={21}/><strong>Reason</strong><small>Intent, offer and buyer context</small></div><i/><div className="flow-step"><span>03</span><GitBranch size={21}/><strong>Simulate</strong><small>Counterfactual deal paths</small></div><i/><div className="flow-step flow-guard"><span>04</span><ShieldCheck size={21}/><strong>Verify</strong><small>Margin, discount, stock and truth</small></div><i/><div className="flow-step"><span>05</span><Zap size={21}/><strong>Respond</strong><small>Offer, accept, or walk away</small></div></div>
+    <section className="nx-section nx-trust" id="trust">
+      <h2>The model suggests.<br/>Policy decides.</h2>
+      <ul><li><b>Catalogue</b><span>Price, cost and stock facts</span></li><li><b>Policy</b><span>Margin, discount and quantity limits</span></li><li><b>Verifier</b><span>Approval before any offer ships</span></li></ul>
     </section>
 
-    <section className="landing-trust" id="trust"><div className="trust-copy"><div className="landing-kicker">THE TRUST BOUNDARY</div><h2>The model can recommend.<br/><em>The policy engine decides.</em></h2><p>Groq-powered reasoning can interpret buyer behaviour and suggest a strategy. It cannot change store prices, invent stock, bypass margin floors or approve its own offer. Every action is checked against merchant-owned data.</p><button className="landing-secondary" onClick={onLaunch}>Explore the workspace <ArrowRight size={16}/></button></div><div className="trust-stack"><div><span className="trust-stack-icon"><Boxes size={17}/></span><span><strong>Merchant catalogue</strong><small>Price, cost, stock and product facts</small></span><BadgeCheck size={17}/></div><div><span className="trust-stack-icon"><LockKeyhole size={17}/></span><span><strong>Business policy</strong><small>Category margin, discount and quantity limits</small></span><BadgeCheck size={17}/></div><div><span className="trust-stack-icon"><Target size={17}/></span><span><strong>Independent verifier</strong><small>Deterministic approval before execution</small></span><BadgeCheck size={17}/></div></div></section>
-
-        <footer className="landing-footer"><a className="landing-brand" href="#top"><span className="landing-logo"><Sparkles size={17}/></span><span className="wordmark small">NEGOTRIX</span></a><span>Built for autonomous buyer–seller commerce.</span><span>Techfest 2026–27 · Challenge 2</span></footer>
+    <footer className="nx-footer"><a className="wordmark small" href="#top">NEGOTRIX</a><span>Built for autonomous commerce.</span><span>Techfest 2026–27</span></footer>
   </main>;
 }

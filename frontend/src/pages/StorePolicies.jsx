@@ -95,7 +95,7 @@ export default function StorePolicies({ onNotify }) {
     <div className="content-stack store-page">
       <section className="store-hero panel">
         <div className="store-hero-mark"><Store size={23}/></div>
-        <div><div className="eyebrow">MERCHANT SOURCE OF TRUTH</div><h2>Store economics, under your control.</h2><p>Products, costs, stock and category-level policies are the authority behind every offer AgentX can make.</p></div>
+        <div><div className="eyebrow">MERCHANT SOURCE OF TRUTH</div><h2>Store economics, under your control.</h2><p>Products, costs, stock and category-level policies are the authority behind every offer NEGOTRIX can make.</p></div>
         <div className="store-hero-count"><strong>{products.length}</strong><span>PRODUCTS IN WORKSPACE</span></div>
       </section>
 

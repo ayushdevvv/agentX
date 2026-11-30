@@ -355,7 +355,7 @@ export default function DigitalTwin({ initialContext, onNotify, onNextStep }) {
                 ))}
               </div>
               <button className="primary-button" onClick={run} disabled={loading || !product}>
-                <Sparkles size={16} /> {loading ? 'Simulating…' : 'Run counterfactual simulation'}
+                 {loading ? 'Simulating…' : 'Run counterfactual simulation'}
               </button>
             </div>
           </>
@@ -367,7 +367,7 @@ export default function DigitalTwin({ initialContext, onNotify, onNextStep }) {
           <InventoryNotice inventory={result.inventory} />
           <GuidedFutures result={result} product={product} onToast={(m) => onNotify?.(m)} />
           <section className="recommendation-banner">
-            <div className="recommendation-icon"><Sparkles size={21} /></div>
+            <div className="recommendation-icon"></div>
             <div className="recommendation-copy">
               <span className="eyebrow">RISK-AWARE RECOMMENDATION · POLICY-FILTERED</span>
               <h2>{(result.recommendation?.action || 'walk_away').replaceAll('_', ' ')}</h2>
@@ -438,7 +438,7 @@ export default function DigitalTwin({ initialContext, onNotify, onNextStep }) {
       )}
 
       {!result && !loadingProducts && !loadError && products.length > 0 && (
-        <section className="panel twin-empty"><div className="empty-illustration"><GitBranch size={28} /><Sparkles size={16} /></div><h2>Model possible negotiation futures</h2><p>Run a planning scenario to compare policy-safe price paths, buyer anchors and compatible bundles. Requests above current stock are supported: the Twin will show the fulfilable quantity and shortfall instead of failing.</p><div className="empty-feature-row"><span><Check size={13} /> Inventory-aware futures</span><span><Check size={13} /> Anchor invariance</span><span><Check size={13} /> Bundle candidates</span></div></section>
+        <section className="panel twin-empty"><div className="empty-illustration"><GitBranch size={28} /></div><h2>Model possible negotiation futures</h2><p>Run a planning scenario to compare policy-safe price paths, buyer anchors and compatible bundles. Requests above current stock are supported: the Twin will show the fulfilable quantity and shortfall instead of failing.</p><div className="empty-feature-row"><span><Check size={13} /> Inventory-aware futures</span><span><Check size={13} /> Anchor invariance</span><span><Check size={13} /> Bundle candidates</span></div></section>
       )}
       {result && <section className="flow-next-panel panel"><div className="flow-next-copy"><div className="eyebrow">STEP 03 · NEXT EXPERIMENT</div><h2>Now test whether the buyer's first number moves your decision.</h2><p>Carry the same product and buyer scenario into a controlled anti-anchoring replay.</p></div><button className="primary-button" onClick={() => onNextStep?.({
         ...(initialContext || {}),

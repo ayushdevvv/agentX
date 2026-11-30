@@ -177,7 +177,7 @@ export default function App() {
     <div className={`app-shell ${sidebarOpen ? '' : 'sidebar-collapsed'}`}>
       <aside className="sidebar">
         <div className="brand-lockup" role="button" tabIndex={0} onClick={() => setPage('landing')} onKeyDown={(event) => event.key === 'Enter' && setPage('landing')} title="Go to NEGOTRIX home">
-          <div className="brand-mark"><Sparkles size={19} strokeWidth={2.2}/></div>
+          
           <div className="brand-name-wrap"><div className="brand-name wordmark">NEGOTRIX</div><div className="brand-subtitle">COMMERCE</div></div>
           <button className="icon-button sidebar-collapse" aria-label="Collapse sidebar" onClick={(event) => { event.stopPropagation(); setSidebarOpen(false); }}><PanelLeftClose size={17}/></button>
         </div>
@@ -220,10 +220,10 @@ export default function App() {
             <div className="page-heading-meta"><span className="soft-badge"><ShieldCheck size={13}/> Policy-first execution</span></div>
           </div>
           {!authChecked ? <div className="workspace-loading panel"><span className="loader-dot"/><div><strong>Opening your workspace</strong><p>Checking your secure session and preparing the public starter data.</p></div></div> : !user ? <section className="workspace-claim panel">
-            <div className="claim-mark"><Sparkles size={22}/></div>
+            <div className="claim-mark"></div>
             <div className="eyebrow">YOUR MERCHANT WORKSPACE</div>
             <h2>Bring your store intelligence into one place.</h2>
-            <p>Create an account to connect your catalogue, configure margin and discount policies, and run private negotiations with AgentX. The supplied public starter catalogue is added automatically, and each account owns its workspace data.</p>
+            <p>Create an account to connect your catalogue, configure margin and discount policies, and run private negotiations with NEGOTRIX. The supplied public starter catalogue is added automatically, and each account owns its workspace data.</p>
             <div className="claim-actions"><button className="primary-button" onClick={() => openAuth('register')}>Create account <ArrowRight size={15}/></button><button className="outline-button" onClick={() => openAuth('login')}>Sign in</button></div>
             <div className="claim-foot"><ShieldCheck size={14}/> Existing store records and merchant policy edits are preserved during dataset provisioning.</div>
           </section> : !workspaceReady ? <section className="workspace-loading panel workspace-prepare-panel">

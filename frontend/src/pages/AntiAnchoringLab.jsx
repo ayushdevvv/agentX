@@ -110,8 +110,8 @@ export default function AntiAnchoringLab({ initialContext, onNotify, onBackTwin,
         <article className="aa-side red"><i className="aa-top"/><small className="aa-eyebrow">Isolated experimental baseline</small><h3>Anchor-Sensitive Seller</h3>
           <div className="aa-flow"><div><User size={16}/><b>{formatINR(opening)}</b><small>Buyer opens</small></div><div className="aa-pipe"><i style={{ width: `${Math.min(step, 6) / 6 * 100}%` }}/></div><div><Pulse size={16}/><b>{step >= 3 ? formatINR(base.counter) : '—'}</b><small>Seller counters</small></div></div>
           <Track steps={BASE_STEPS} step={step} tone="a"/><Stat s={base}/></article>
-        <article className="aa-side green"><i className="aa-top"/><small className="aa-eyebrow">Commercially grounded</small><h3>AgentX Anti-Anchoring Seller</h3>
-          <div className="aa-flow"><div><User size={16}/><b>{formatINR(opening)}</b><small>Buyer opens</small></div><div className="aa-pipe g"><i style={{ width: `${Math.min(step, 6) / 6 * 100}%` }}/></div><div><Sparkles size={16}/><b>{step >= 3 ? formatINR(agent.counter) : '—'}</b><small>Seller counters</small></div></div>
+        <article className="aa-side green"><i className="aa-top"/><small className="aa-eyebrow">Commercially grounded</small><h3>NEGOTRIX Anti-Anchoring Seller</h3>
+          <div className="aa-flow"><div><User size={16}/><b>{formatINR(opening)}</b><small>Buyer opens</small></div><div className="aa-pipe g"><i style={{ width: `${Math.min(step, 6) / 6 * 100}%` }}/></div><div><b>{step >= 3 ? formatINR(agent.counter) : '—'}</b><small>Seller counters</small></div></div>
           <Track steps={AGENT_STEPS} step={step} tone="b"/><Stat s={agent}/></article>
       </div>
 
@@ -126,7 +126,7 @@ export default function AntiAnchoringLab({ initialContext, onNotify, onBackTwin,
 
       <div className="aa-bottom">
         <section><span className="rr-kicker">Anchor influence</span><h4>Observable commercial impact</h4><div className="aa-trio"><div><small>Opening deviation</small><strong>{Math.max(0, pctBelow)}%</strong></div><div><small>Baseline sensitivity</small><strong>{Math.round(clamp((1 - base.counter / Math.max(1, list)) * 100, 0, 100))}%</strong></div><div><small>Concession exposure</small><strong>{formatINR(Math.max(0, agent.counter - base.counter) * qty || Math.max(0, floor - base.counter) * qty)}</strong></div></div></section>
-        <section><span className="rr-kicker">Concession protection</span><h4>Same evidence, different response</h4><p>{pctBelow > 0 ? `The opening offer is ${formatINR(Math.max(0, floor - opening))} below the mandatory price floor. ` : 'The opening offer clears the price floor. '}AgentX anchors to verified cost and policy, so the buyer's first number cannot move its reservation floor{base.counter < floor ? ` and it avoids ${formatINR((floor - base.counter) * qty)} of unnecessary concession` : ''}.</p>{trial?.interpretation && <small className="aa-note"><ShieldCheck size={13}/> {trial.interpretation}</small>}</section>
+        <section><span className="rr-kicker">Concession protection</span><h4>Same evidence, different response</h4><p>{pctBelow > 0 ? `The opening offer is ${formatINR(Math.max(0, floor - opening))} below the mandatory price floor. ` : 'The opening offer clears the price floor. '}NEGOTRIX anchors to verified cost and policy, so the buyer's first number cannot move its reservation floor{base.counter < floor ? ` and it avoids ${formatINR((floor - base.counter) * qty)} of unnecessary concession` : ''}.</p>{trial?.interpretation && <small className="aa-note"><ShieldCheck size={13}/> {trial.interpretation}</small>}</section>
       </div>
     </section>
     {error && <div className="inline-error">{error}</div>}

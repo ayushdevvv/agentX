@@ -30,7 +30,7 @@ export default function AuthModal({ mode: initialMode = 'register', onClose, onA
   return <div className="auth-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
     <section className="auth-dialog" role="dialog" aria-modal="true" aria-labelledby="auth-title">
       <button className="auth-close icon-button" onClick={onClose} aria-label="Close"><X size={18}/></button>
-      <div className="auth-brand"><span className="brand-mark"><Sparkles size={18}/></span><span><strong>AgentX</strong><small>MERCHANT WORKSPACE</small></span></div>
+      <div className="auth-brand"><span className="wordmark small">NEGOTRIX</span></div>
       <div className="auth-intro">
         <div className="auth-shield"><ShieldCheck size={19}/></div>
         <div className="eyebrow">PRIVATE COMMERCE WORKSPACE</div>
@@ -44,7 +44,7 @@ export default function AuthModal({ mode: initialMode = 'register', onClose, onA
         {error && <div className="auth-error" role="alert">{error}</div>}
         <button className="primary-button auth-submit" type="submit" disabled={busy}>{busy ? 'Please wait…' : mode === 'register' ? 'Create private workspace' : 'Sign in'}<ArrowRight size={15}/></button>
       </form>
-      <div className="auth-switch">{mode === 'register' ? 'Already have an account?' : 'New to AgentX?'} <button type="button" onClick={() => { setMode(mode === 'register' ? 'login' : 'register'); setError(''); }}>{mode === 'register' ? 'Sign in' : 'Create account'}</button></div>
+      <div className="auth-switch">{mode === 'register' ? 'Already have an account?' : 'New to NEGOTRIX?'} <button type="button" onClick={() => { setMode(mode === 'register' ? 'login' : 'register'); setError(''); }}>{mode === 'register' ? 'Sign in' : 'Create account'}</button></div>
       <p className="auth-legal">By continuing, you agree to keep your store credentials and commercial data private. Use a unique password for this workspace.</p>
     </section>
   </div>;
