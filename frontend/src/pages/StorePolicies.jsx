@@ -95,7 +95,7 @@ export default function StorePolicies({ onNotify }) {
     <div className="content-stack store-page">
       <section className="store-hero panel">
         <div className="store-hero-mark"><Store size={23}/></div>
-        <div><div className="eyebrow">MERCHANT SOURCE OF TRUTH</div><h2>Store economics, under your control.</h2><p>Products, costs, stock and category-level policies are the authority behind every offer NEGOTRIX can make.</p></div>
+        <div><div className="eyebrow">MERCHANT SOURCE OF TRUTH</div><h2>Store economics, under your control.</h2><p>Products, costs, stock and category level policies are the authority behind every offer NEGOTRIX can make.</p></div>
         <div className="store-hero-count"><strong>{products.length}</strong><span>PRODUCTS IN WORKSPACE</span></div>
       </section>
 
@@ -113,7 +113,7 @@ export default function StorePolicies({ onNotify }) {
         </section>
 
         <section className="panel catalogue-panel">
-          <div className="panel-heading"><div><div className="eyebrow">PRODUCT CATALOGUE</div><h2>{products.length} merchant products</h2><p>The supplied public dataset is available automatically; manage your store-specific records here.</p></div><button className="primary-button" onClick={() => setAdding((value) => !value)}><Plus size={15}/> Add product</button></div>
+          <div className="panel-heading"><div><div className="eyebrow">PRODUCT CATALOGUE</div><h2>{products.length} merchant products</h2><p>The supplied public dataset is available automatically; manage your store specific records here.</p></div><button className="primary-button" onClick={() => setAdding((value) => !value)}><Plus size={15}/> Add product</button></div>
           <div className="catalogue-toolbar"><label className="catalogue-search"><Package size={16}/><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search product, SKU or category"/></label><label className="catalogue-filter"><Filter size={15}/><select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option value="all">All products</option><option value="active">Active only</option><option value="archived">Archived only</option></select></label></div>
           {adding && <form className="add-product-form" onSubmit={addProduct}><div className="form-grid-2">
             <label className="field"><span>SKU</span><input required maxLength="40" value={newProduct.sku} onChange={(event) => setNewProduct({ ...newProduct, sku: event.target.value })}/></label>

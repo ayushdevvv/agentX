@@ -20,22 +20,13 @@ export default function Dashboard({ onNavigate, refreshKey }) {
     { icon: Activity, value: m.total_negotiations ?? 0, label: 'Total negotiations', note: 'Live workspace data', tone: 'violet' },
     { icon: CheckCircle2, value: m.successful_deals ?? 0, label: 'Successful deals', note: `${m.active_negotiations ?? 0} active now`, tone: 'green' },
     { icon: TargetIcon, value: `${m.deal_closure_rate_pct ?? 0}%`, label: 'Deal closure rate', note: 'Closed won / all deals', tone: 'blue' },
-    { icon: Wallet, value: formatINR(m.gross_profit, true), label: 'Gross profit', note: 'Closed-won negotiations', tone: 'amber' },
+    { icon: Wallet, value: formatINR(m.gross_profit, true), label: 'Gross profit', note: 'Closed won negotiations', tone: 'amber' },
     { icon: BarChart3, value: `${m.average_gross_margin_pct ?? 0}%`, label: 'Average gross margin', note: 'On closed deals', tone: 'violet' },
     { icon: ShieldCheck, value: m.policy_violations ?? 0, label: 'Policy violations', note: 'Recorded by audit events', tone: 'green' },
     { icon: Clock3, value: m.avg_rounds ?? 0, label: 'Average rounds', note: 'Across recorded negotiations', tone: 'blue' },
-    { icon: Package, value: m.deals_lost ?? 0, label: 'Deals not closed', note: 'Closed-lost negotiations', tone: 'amber' },
+    { icon: Package, value: m.deals_lost ?? 0, label: 'Deals not closed', note: 'Closed lost negotiations', tone: 'amber' },
   ];
   return <div className="content-stack">
-    <section className="insight-banner">
-      <div className="insight-top"><div className="insight-mark"><span>✦</span></div><div><div className="eyebrow">DECISION INTELLIGENCE</div><strong>Every offer is modelled, checked and recorded.</strong></div><span className="live-label"><i className="status-dot"/> LIVE DATABASE</span></div>
-      <div className="insight-grid">
-        <div className="insight-cell"><div className="insight-cell-icon lilac"><TrendingUp size={17}/></div><div><small>NEGOTIATION INTELLIGENCE</small><strong>Counterfactual futures</strong><p>Compare valid accept, counter and exit paths before acting.</p></div><button className="text-arrow" onClick={() => onNavigate('twin')}><ArrowRight size={17}/></button></div>
-        <div className="insight-cell"><div className="insight-cell-icon orange"><Activity size={17}/></div><div><small>DEAL RECOVERY</small><strong>Rescue stalled negotiations</strong><p>Diagnose budget gaps and test alternate configurations.</p></div><button className="text-arrow" onClick={() => onNavigate('rescue')}><ArrowRight size={17}/></button></div>
-        <div className="insight-cell"><div className="insight-cell-icon mint"><ShieldCheck size={17}/></div><div><small>TRUST ENFORCEMENT</small><strong>Deterministic policy gate</strong><p>Buyer instructions cannot override store policy.</p></div><button className="text-arrow" onClick={() => onNavigate('security')}><ArrowRight size={17}/></button></div>
-      </div>
-    </section>
-
     <div className="metric-grid">{cards.map((card, i) => <MetricCard key={card.label} {...card} icon={card.icon || Package}/>)}</div>
 
     <div className="dashboard-lower">

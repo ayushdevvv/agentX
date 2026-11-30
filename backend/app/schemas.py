@@ -48,13 +48,13 @@ class NegotiationCreate(InputModel):
     persona: Persona = "cooperative"
     product_id: int
     quantity: int = Field(ge=1, le=10000)
-    buyer_budget: float | None = Field(default=None, gt=0, description="Per-unit budget in the store currency")
+    buyer_budget: float | None = Field(default=None, gt=0, description="Per unit budget in the store currency")
     opening_offer: float | None = Field(default=None, gt=0, description="Buyer opening offer per unit")
     buyer_message: str | None = Field(default=None, max_length=5000)
 
 
 class NegotiationStep(InputModel):
-    buyer_offer: float | None = Field(default=None, gt=0, description="Per-unit offer")
+    buyer_offer: float | None = Field(default=None, gt=0, description="Per unit offer")
     buyer_message: str | None = Field(default=None, max_length=5000)
     auto_buyer: bool = False
 

@@ -6,7 +6,7 @@ const TEMPLATES = {
   hold: { tag: 'Future A', title: 'Maintain Current Offer', sub: 'Traditional negotiation', color: 'amber', steps: [
     ['Seller holds the current offer', ''], ['Buyer compares against budget', 'midpoint acceptance'], ['Buyer rejects and repeats limit', 'potential profit'],
     ['Negotiation risk increases', 'policy validated'], ['Possible safe withdrawal', 'remaining risk'] ] },
-  discount: { tag: 'Future B', title: 'Offer a Discount', sub: 'Price-based negotiation', color: 'rose', steps: [
+  discount: { tag: 'Future B', title: 'Offer a Discount', sub: 'Price based negotiation', color: 'rose', steps: [
     ['Seller calculates permitted discount', ''], ['Policy Firewall checks price floor', 'midpoint acceptance'], ['Buyer evaluates lower price', 'potential profit'],
     ['Seller margin changes', 'policy validated'], ['Deal closes or counteroffer continues', 'remaining risk'] ] },
   deal: { tag: 'Future C', title: 'Change the Deal', sub: 'Commercial optimisation', color: 'rose', steps: [

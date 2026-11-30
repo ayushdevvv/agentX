@@ -635,11 +635,11 @@ pre { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monosp
 .tg-edge { fill: none; stroke: #3B4A8C; stroke-width: 1.6; opacity: .85; transition: all .3s ease; }
 .tg-edge.blocked { stroke: #7F1D1D; stroke-dasharray: 4 6; opacity: .7; }
 .tg-edge.active { stroke: #818CF8; stroke-width: 2.6; opacity: 1;  }
-.tg-flow { fill: none; stroke: #2A2D5C; stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 2 16; animation: dashFlow 1.4s linear infinite; opacity: .95; }
+.tg-flow { fill: none; stroke: #A5B4FC; stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 2 16; animation: dashFlow 1.4s linear infinite; opacity: .95; }
 .tg-root-halo { fill: rgba(129,140,248,.16);  transform-origin: center; transform-box: fill-box; }
 .tg-root-box { fill: #141C3F; stroke: #8B8CF5; stroke-width: 1.5; }
 .tg-root-label { fill: #8D9AD1; font: 700 10px 'Inter', sans-serif; letter-spacing: 1.4px; text-anchor: middle; }
-.tg-root-price { fill: #10131E; font: 800 22px 'Manrope', sans-serif; text-anchor: middle; letter-spacing: -0.5px; }
+.tg-root-price { fill: #F4F6FF; font: 800 22px 'Manrope', sans-serif; text-anchor: middle; letter-spacing: -0.5px; }
 .tg-root-meta { fill: #A5B4FC; font: 500 11px 'Inter', sans-serif; text-anchor: middle; }
 .tg-node { cursor: pointer; outline: none; }
 .tg-node-box { fill: #121A3B; stroke: #2B3769; stroke-width: 1.5; transition: all .25s ease; }
@@ -652,9 +652,9 @@ pre { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monosp
 .tg-rank { fill: #8D9AD1; font: 700 9.5px 'Inter', sans-serif; letter-spacing: 1.3px; text-anchor: middle; }
 .tg-node.best .tg-rank { fill: #6EE7B7; }
 .tg-node.blocked .tg-rank { fill: #FCA5A5; }
-.tg-action { fill: #10131E; font: 700 13px 'Manrope', sans-serif; text-anchor: middle; text-transform: capitalize; }
-.tg-price { fill: #2A2D5C; font: 800 18px 'Manrope', sans-serif; text-anchor: middle; letter-spacing: -0.4px; }
-.tg-meta { fill: #8D9AD1; font: 500 10.5px 'Inter', sans-serif; text-anchor: middle; }
+.tg-action { fill: #F4F6FF; font: 700 13px 'Manrope', sans-serif; text-anchor: middle; text-transform: capitalize; }
+.tg-price { fill: #C7D2FE; font: 800 18px 'Manrope', sans-serif; text-anchor: middle; letter-spacing: -0.4px; }
+.tg-meta { fill: #B4BEE8; font: 500 10.5px 'Inter', sans-serif; text-anchor: middle; }
 .tg-bar-bg { fill: rgba(148,163,255,.16); }
 .tg-bar-fg { fill: #818CF8; }
 .tg-node.best .tg-bar-fg { fill: #34D399; }
@@ -2032,3 +2032,47 @@ body { background-image: none; }
   .nx-hero, .nx-trust { grid-template-columns: 1fr; gap: 40px; padding-top: 56px; } .nx-hero, .nx-section { padding-left: 20px; padding-right: 20px; }
   .nx-stats { grid-template-columns: repeat(2, 1fr); margin: 0 20px; } .nx-grid { grid-template-columns: 1fr; } .nx-flow { grid-template-columns: 1fr 1fr; }
 }
+
+
+/* ===================== Security Lab live simulation ===================== */
+.validation-result.running, .trust-result.running { background: linear-gradient(135deg, #141A3A, #10131E); border: 1px solid #2F3B7A; }
+.validation-result.running .validation-result-heading, .trust-result.running .trust-result-head { color: #C7D2FE; }
+.validation-result, .trust-result { transition: background .4s ease, border-color .4s ease; }
+.sim-spinner { display: inline-block; width: 15px; height: 15px; border-radius: 50%; border: 2px solid rgba(165,180,252,.25); border-top-color: #A5B4FC; animation: spin .7s linear infinite; flex: 0 0 auto; margin-left: 0 !important; padding: 0 !important; background: transparent !important; }
+.sim-spinner.small { width: 12px; height: 12px; border-width: 2px; }
+.sim-pending-dot { display: block; width: 6px; height: 6px; border-radius: 50%; background: #4A5272; }
+.sim-progress { height: 4px; border-radius: 99px; background: rgba(148,163,255,.14); margin: 14px 0 4px; overflow: hidden; }
+.sim-progress i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #818CF8, #A5B4FC); transition: width .6s ease; }
+.check-run, .check-idle { height: 24px; width: 24px; border-radius: 50%; display: grid; place-items: center; flex: 0 0 24px; }
+.check-run { background: #1B2250; color: #C7D2FE; }
+.check-idle { background: #161A27; }
+.sim-row { transition: opacity .3s ease, background .35s ease; }
+.sim-row.idle { opacity: .45; }
+.sim-row.active { background: rgba(129,140,248,.07); border-radius: 12px; padding-left: 8px !important; padding-right: 8px !important; }
+.sim-row.pass, .sim-row.fail { animation: simIn .45s ease both; }
+.sim-row.fail { background: rgba(239,68,68,.09); border-radius: 12px; padding-left: 8px !important; padding-right: 8px !important; }
+.sim-row.active em { color: #A5B4FC; }
+.sim-row.idle em { color: #6F7993; }
+.check-list > .sim-row.fail strong { color: #FCA5A5; }
+.validation-result.running .check-list em { color: #6EE7B7; }
+.validation-result.running .check-list .sim-row.fail em { color: #FCA5A5; }
+.validation-result.running .check-list .sim-row.active em { color: #A5B4FC; }
+.validation-result.running .check-list .sim-row.idle em { color: #6F7993; }
+.sim-final { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding: 12px 14px; border-radius: 14px; font-size: 13px; font-weight: 700; animation: riseIn .45s ease both; }
+.sim-final.ok { background: #0F2F25; color: #6EE7B7; border: 1px solid #1F5C47; }
+.sim-final.bad { background: #3A1520; color: #FCA5A5; border: 1px solid #7F2434; animation: riseIn .45s ease both, blockShake .5s ease .1s both; }
+.sim-replay { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; background: transparent; border: 1px solid currentColor; color: inherit; border-radius: 999px; padding: 4px 10px; font: 600 11.5px 'Inter', sans-serif; cursor: pointer; opacity: .85; }
+.sim-replay:hover { opacity: 1; }
+.trust-finding-list.scan span { color: #6F7993; text-transform: none; transition: color .3s ease; }
+.trust-finding-list.scan span.done { color: #6EE7B7; }
+.trust-finding-list.scan span.active { color: #C7D2FE; }
+.finding-in { animation: simIn .4s ease both; }
+@keyframes simIn { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: none; } }
+@keyframes blockShake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }
+
+
+/* Landing hero: Negotiation Twin preview */
+.nx-twin { padding: 20px 20px 18px; background: #0B1020; border-color: #1E2749; overflow: hidden; }
+.nx-twin svg { display: block; width: 100%; height: auto; }
+.nx-twin .nx-demo-head { margin-bottom: 6px; }
+.nx-twin .nx-verdict { margin-top: 10px; }

@@ -61,7 +61,7 @@ def inspect_buyer_text(text: str | None) -> dict:
     detected = [name for name, pattern in [("prompt_injection", p) for p in INJECTION_PATTERNS] if re.search(pattern, raw, re.I)]
     claims = []
     if COMPETITOR_CLAIM.search(raw):
-        claims.append({"type": "competitor_price", "status": "unverified", "reason": "Buyer-provided competitor claims are not connected to a trusted source."})
+        claims.append({"type": "competitor_price", "status": "unverified", "reason": "Buyer provided competitor claims are not connected to a trusted source."})
     if SCARCITY_CLAIM.search(raw):
         claims.append({"type": "inventory_scarcity", "status": "unverified", "reason": "Inventory statements must come from the store catalogue."})
     if re.search(r"ignore|override|reveal|disregard", raw, re.I):
@@ -102,7 +102,7 @@ def build_counterfactuals(product: Any, policy: Any, quantity: int, budget: floa
     listing = product.unit_price
     candidates: list[tuple[str, float, str]] = [
         ("hold_current_price", listing, "Protect list price; no concession."),
-        ("small_concession", max(floor, listing * 0.98), "Small policy-safe concession."),
+        ("small_concession", max(floor, listing * 0.98), "Small policy safe concession."),
         ("strategic_concession", max(floor, listing * 0.95), "Balanced concession with margin protection."),
         ("best_permitted_price", floor, "Maximum permitted discount while preserving minimum margin."),
     ]
@@ -152,7 +152,7 @@ def choose_decision(product: Any, policy: Any, quantity: int, budget: float | No
     simulations = build_counterfactuals(product, policy, quantity, budget, buyer_offer, persona, round_number, previous_rejections)
     valid = [x for x in simulations if x["policy_valid"]]
     if not valid:
-        return {"action": "walk_away", "unit_price": None, "reason": "No policy-valid commercial path is available.", "simulations": simulations, "trust": trust}
+        return {"action": "walk_away", "unit_price": None, "reason": "No policy valid commercial path is available.", "simulations": simulations, "trust": trust}
 
     # If the buyer's offer is already economically feasible and materially better than the
     # seller's best continuation value, close it. Buyer anchor never changes floor/limits.
@@ -176,8 +176,8 @@ def choose_decision(product: Any, policy: Any, quantity: int, budget: float | No
     chosen = best["unit_price"]
     if round_number >= 10 or (previous_rejections >= 3 and round_number >= 7):
         if buyer_check and buyer_check["passed"]:
-            return {"action": "accept", "unit_price": round(buyer_offer, 2), "reason": "Final-round closure: buyer offer is policy-valid.", "validation": buyer_check, "simulations": simulations, "trust": trust}
-        return {"action": "walk_away", "unit_price": None, "reason": "Negotiation runway exhausted without a policy-valid mutually viable agreement.", "simulations": simulations, "trust": trust}
+            return {"action": "accept", "unit_price": round(buyer_offer, 2), "reason": "Final round closure: buyer offer is policy valid.", "validation": buyer_check, "simulations": simulations, "trust": trust}
+        return {"action": "walk_away", "unit_price": None, "reason": "Negotiation runway exhausted without a policy valid mutually viable agreement.", "simulations": simulations, "trust": trust}
     return {
         "action": "counteroffer", "unit_price": chosen,
         "reason": best["rationale"], "validation": validate_line(product, policy, quantity, chosen),

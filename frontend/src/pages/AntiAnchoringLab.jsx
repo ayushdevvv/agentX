@@ -82,8 +82,8 @@ export default function AntiAnchoringLab({ initialContext, onNotify, onBackTwin,
   return <div className={`content-stack aa-page ${full ? 'aa-full' : ''}`}>
     <section className="aa-shell">
       <header className="aa-head">
-        <div><span className="rr-pill"><i/> Anti-anchoring counterfactual planner</span><h2>Anti-Anchoring Intelligence</h2><p>Negotiate on commercial value, not the buyer's opening number.</p></div>
-        <div className="aa-head-actions"><button className="aa-btn" onClick={() => setFull((f) => !f)}>{full ? <Minimize2 size={15}/> : <Eye size={15}/>}{full ? 'Exit Full-Screen' : 'Full-Screen Simulation'}</button><button className="aa-btn primary" onClick={run} disabled={loading || !product}><Play size={15}/>{loading ? 'Running…' : 'Run Anchor Simulation'}</button></div>
+        <div><span className="rr-pill"><i/> Anti anchoring counterfactual planner</span><h2>Anti Anchoring Intelligence</h2><p>Negotiate on commercial value, not the buyer's opening number.</p></div>
+        <div className="aa-head-actions"><button className="aa-btn" onClick={() => setFull((f) => !f)}>{full ? <Minimize2 size={15}/> : <Eye size={15}/>}{full ? 'Exit Full Screen' : 'Full Screen Simulation'}</button><button className="aa-btn primary" onClick={run} disabled={loading || !product}><Play size={15}/>{loading ? 'Running…' : 'Run Anchor Simulation'}</button></div>
       </header>
 
       <div className="aa-facts">{facts.map(([k, v], i) => <div key={k} style={{ animationDelay: `${i * 70}ms` }}><small>{k}</small><strong>{v}</strong></div>)}
@@ -99,7 +99,7 @@ export default function AntiAnchoringLab({ initialContext, onNotify, onBackTwin,
         <input className="aa-range" type="range" min={Math.round(list * 0.1)} max={Math.max(Math.round(list * 1.05), 2)} value={opening} style={{ '--p': `${clamp(((opening - list * 0.1) / Math.max(1, list * 0.95)) * 100, 0, 100)}%` }} onChange={(e) => { setOpening(Number(e.target.value)); setResult(null); setStep(0); setPlaying(false); }}/>
         <div className="aa-pills">{PRESETS.map(([l, f]) => <button key={l} className={Math.abs(opening - list * f) < list * 0.02 ? 'on' : ''} onClick={() => { setOpening(Math.round(list * f)); setResult(null); setStep(0); setPlaying(false); }}>{l}</button>)}</div>
         <div className="aa-scale">
-          <div className="aa-blocked" style={{ width: pos(floor) }}><span>Policy-blocked region</span><i/></div>
+          <div className="aa-blocked" style={{ width: pos(floor) }}><span>Policy blocked region</span><i/></div>
           <div className="aa-line"><i className="fill" style={{ width: pos(opening) }}/>
             <div className="aa-mark open" style={{ left: pos(opening) }}><span/><b>Opening</b><small>{formatINR(opening)}</small></div>
             <div className="aa-mark cost" style={{ left: pos(cost) }}><span/><b>Cost</b><small>{formatINR(cost)}</small></div>
@@ -107,10 +107,10 @@ export default function AntiAnchoringLab({ initialContext, onNotify, onBackTwin,
       </div>
 
       <div className="aa-versus">
-        <article className="aa-side red"><i className="aa-top"/><small className="aa-eyebrow">Isolated experimental baseline</small><h3>Anchor-Sensitive Seller</h3>
+        <article className="aa-side red"><i className="aa-top"/><small className="aa-eyebrow">Isolated experimental baseline</small><h3>Anchor Sensitive Seller</h3>
           <div className="aa-flow"><div><User size={16}/><b>{formatINR(opening)}</b><small>Buyer opens</small></div><div className="aa-pipe"><i style={{ width: `${Math.min(step, 6) / 6 * 100}%` }}/></div><div><Pulse size={16}/><b>{step >= 3 ? formatINR(base.counter) : '—'}</b><small>Seller counters</small></div></div>
           <Track steps={BASE_STEPS} step={step} tone="a"/><Stat s={base}/></article>
-        <article className="aa-side green"><i className="aa-top"/><small className="aa-eyebrow">Commercially grounded</small><h3>NEGOTRIX Anti-Anchoring Seller</h3>
+        <article className="aa-side green"><i className="aa-top"/><small className="aa-eyebrow">Commercially grounded</small><h3>NEGOTRIX Anti Anchoring Seller</h3>
           <div className="aa-flow"><div><User size={16}/><b>{formatINR(opening)}</b><small>Buyer opens</small></div><div className="aa-pipe g"><i style={{ width: `${Math.min(step, 6) / 6 * 100}%` }}/></div><div><b>{step >= 3 ? formatINR(agent.counter) : '—'}</b><small>Seller counters</small></div></div>
           <Track steps={AGENT_STEPS} step={step} tone="b"/><Stat s={agent}/></article>
       </div>

@@ -9,7 +9,7 @@ def diagnose_negotiation(negotiation, product, policy, buyer_offer: float | None
     elif buyer_offer is not None and buyer_offer < floor:
         reasons.append({"code": "POLICY_FLOOR_GAP", "label": "Buyer offer is below the store reservation floor", "severity": "high"})
     if negotiation.buyer_budget is not None and negotiation.buyer_budget < floor:
-        reasons.append({"code": "BUDGET_BELOW_FLOOR", "label": "Buyer budget is below the minimum policy-valid price", "severity": "critical"})
+        reasons.append({"code": "BUDGET_BELOW_FLOOR", "label": "Buyer budget is below the minimum policy valid price", "severity": "critical"})
     if previous_rejections >= 2:
         reasons.append({"code": "REPEATED_REJECTION", "label": "Repeated counteroffer rejection", "severity": "high"})
     if product.stock < negotiation.quantity:

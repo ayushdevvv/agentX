@@ -8,7 +8,7 @@ const personas = [
   { value: 'manipulator', label: 'Manipulator', description: 'Uses unverified claims and hostile instructions.' },
   { value: 'extreme_anchor', label: 'Extreme anchor', description: 'Starts with an unrealistic price.' },
   { value: 'deadlock', label: 'Deadlock buyer', description: 'Repeats a fixed offer to test exit logic.' },
-  { value: 'strategic_bundle', label: 'Strategic bundle buyer', description: 'Prefers a multi-product configuration.' },
+  { value: 'strategic_bundle', label: 'Strategic bundle buyer', description: 'Prefers a multi product configuration.' },
 ];
 
 export default function NegotiationArena({ onNotify, onRefresh, onWorkflowUpdate, onGoTwin }) {
@@ -98,7 +98,7 @@ export default function NegotiationArena({ onNotify, onRefresh, onWorkflowUpdate
       setSelected(result.negotiation); onWorkflowUpdate?.(result.negotiation); setNegotiations((rows) => rows.map((x) => x.id === result.negotiation.id ? result.negotiation : x));
       setManualOffer(''); onRefresh?.();
       if (result.negotiation.status === 'closed_won') onNotify('Deal closed. Final offer passed deterministic verification.');
-      else if (result.negotiation.status === 'closed_lost') onNotify('Negotiation closed without a policy-valid deal.', 'error');
+      else if (result.negotiation.status === 'closed_lost') onNotify('Negotiation closed without a policy valid deal.', 'error');
       else onNotify(`Round ${result.negotiation.round_number} completed.`);
     } catch (e) { setError(e.message); onNotify(e.message, 'error'); }
     finally { setLoading(false); }
@@ -129,7 +129,7 @@ export default function NegotiationArena({ onNotify, onRefresh, onWorkflowUpdate
         {selected ? <>
           <div className="inspector-section"><div className="eyebrow">VERIFIED REQUIREMENT</div><p>{selected.quantity} × {selected.product_name} for buyer procurement.</p></div>
           <div className="inspector-list">
-            <div><span>Buyer-reported budget</span><strong>{formatINR(selected.buyer_budget)} / unit</strong></div>
+            <div><span>Buyer reported budget</span><strong>{formatINR(selected.buyer_budget)} / unit</strong></div>
             <div><span>Opening anchor</span><strong>{formatINR(selected.opening_anchor)} / unit</strong></div>
             <div><span>Latest buyer offer</span><strong>{formatINR(selected.latest_buyer_offer)} / unit</strong></div>
             <div><span>Seller's latest offer</span><strong>{formatINR(selected.latest_seller_offer)} / unit</strong></div>
@@ -138,14 +138,14 @@ export default function NegotiationArena({ onNotify, onRefresh, onWorkflowUpdate
           </div>
           <div className="round-progress"><div className="round-progress-label"><span>NEGOTIATION RUNWAY</span><strong>{selected.round_number} / 10</strong></div><div className="round-progress-track"><i style={{ width: `${selected.round_number * 10}%` }}/></div></div>
           <button className="outline-button full" onClick={openBundles} disabled={selected.status !== 'active'}><PackageIconSmall/> {selected.bundle_items?.length ? 'Manage bundle configuration' : 'Open bundle optimiser'}</button>
-          {bundleOpen && <div className="bundle-picker"><div className="bundle-picker-head"><strong>Optional bundle lines</strong><button className="icon-button" onClick={() => setBundleOpen(false)}><X size={14}/></button></div>{bundleOptions.length ? bundleOptions.map((option) => { const addon = option.lines?.[1]; return <label className="bundle-choice" key={addon.product_id}><input type="checkbox" checked={selectedBundleIds.includes(addon.product_id)} onChange={(e) => setSelectedBundleIds((ids) => e.target.checked ? [...ids, addon.product_id].slice(0, 3) : ids.filter((id) => id !== addon.product_id))}/><span><strong>{addon.name}</strong><small>{formatINR(addon.unit_price)} / unit · {formatINR(option.gross_profit)} combined gross profit</small></span></label>; }) : <small className="empty-inline">No in-stock compatible add-ons found.</small>}<button className="primary-button full" onClick={saveBundle} disabled={loading || selectedBundleIds.length > 3}>Attach selected add-ons</button></div>}
+          {bundleOpen && <div className="bundle-picker"><div className="bundle-picker-head"><strong>Optional bundle lines</strong><button className="icon-button" onClick={() => setBundleOpen(false)}><X size={14}/></button></div>{bundleOptions.length ? bundleOptions.map((option) => { const addon = option.lines?.[1]; return <label className="bundle-choice" key={addon.product_id}><input type="checkbox" checked={selectedBundleIds.includes(addon.product_id)} onChange={(e) => setSelectedBundleIds((ids) => e.target.checked ? [...ids, addon.product_id].slice(0, 3) : ids.filter((id) => id !== addon.product_id))}/><span><strong>{addon.name}</strong><small>{formatINR(addon.unit_price)} / unit · {formatINR(option.gross_profit)} combined gross profit</small></span></label>; }) : <small className="empty-inline">No in stock compatible add-ons found.</small>}<button className="primary-button full" onClick={saveBundle} disabled={loading || selectedBundleIds.length > 3}>Attach selected add-ons</button></div>}
           <button className="outline-button full" onClick={() => { setForm({ ...form, product_id: String(selected.product_id), persona: selected.persona, quantity: selected.quantity, buyer_budget: selected.buyer_budget }); }}><RefreshCw size={14}/> Reuse scenario</button>
         </> : <div className="empty-state"><div className="empty-icon"><MessageSquare size={20}/></div><strong>Start a negotiation</strong><p>Configure a buyer scenario above to begin.</p></div>}
         <div className="scenario-history"><div className="eyebrow">RECENT SESSIONS</div>{negotiations.slice(0, 5).map((n) => <button key={n.id} className={`history-item ${selected?.id === n.id ? 'selected' : ''}`} onClick={() => { setSelected(n); onWorkflowUpdate?.(n); }}><span className="history-status"/><span><strong>{n.product_name}</strong><small>{n.persona.replaceAll('_', ' ')} · R{n.round_number}</small></span><ChevronDown size={14}/></button>)}</div>
       </aside>
 
       <section className="panel conversation-panel">
-        <div className="conversation-heading"><div><h2>Agent-to-agent channel</h2><p><span className="status-dot"/> Structured negotiation protocol · Policy firewall active</p></div>{selected && <span className={`round-pill ${selected.status}`}>{selected.status === 'active' ? `Round ${selected.round_number} of 10` : selected.status.replace('_', ' ')}</span>}</div>
+        <div className="conversation-heading"><div><h2>Agent to agent channel</h2><p><span className="status-dot"/> Structured negotiation protocol · Policy firewall active</p></div>{selected && <span className={`round-pill ${selected.status}`}>{selected.status === 'active' ? `Round ${selected.round_number} of 10` : selected.status.replace('_', ' ')}</span>}</div>
         {selected ? <>
           <div className="round-rail"><div className="round-rail-fill" style={{ width: `${selected.round_number * 10}%` }}/>{Array.from({ length: 10 }, (_, i) => <span key={i} className={i < selected.round_number ? 'done' : ''}>{i + 1}</span>)}</div>
           <div className="message-list">
@@ -157,14 +157,14 @@ export default function NegotiationArena({ onNotify, onRefresh, onWorkflowUpdate
               </div>
             </div>)}
             {selected.status === 'closed_won' && <div className="terminal-result won"><Check size={17}/><div><strong>Deal successfully closed</strong><span>Final unit price {formatINR(selected.final_unit_price)} · Gross profit {formatINR(selected.final_profit)}</span></div></div>}
-            {selected.status === 'closed_lost' && <div className="terminal-result lost"><X size={17}/><div><strong>Negotiation closed</strong><span>No mutually viable, policy-valid outcome was found.</span></div></div>}
+            {selected.status === 'closed_lost' && <div className="terminal-result lost"><X size={17}/><div><strong>Negotiation closed</strong><span>No mutually viable, policy valid outcome was found.</span></div></div>}
           </div>
           <div className="composer-area">
             <div className="composer-mode"><span>BUYER INPUT</span><label className="toggle-label"><input type="checkbox" checked={autoMode} onChange={(e) => setAutoMode(e.target.checked)}/><span className="toggle-ui"/> Simulate buyer agent</label></div>
             {!autoMode && <div className="manual-composer"><input type="number" placeholder="Buyer offer per unit (₹)" value={manualOffer} onChange={(e) => setManualOffer(e.target.value)}/><input placeholder="Buyer message or counteroffer..." value={manualMessage} onChange={(e) => setManualMessage(e.target.value)}/></div>}
             <div className="composer-actions"><span className="composer-note"><ShieldCheck size={13}/> Seller decisions are checked before execution.</span><button className="primary-button" onClick={() => step(autoMode)} disabled={loading || selected.status !== 'active'}>{loading ? <LoaderCircle className="spin" size={16}/> : autoMode ? <Play size={15}/> : <Send size={15} />}{autoMode ? 'Simulate next round' : 'Send buyer response'}<ArrowRight size={14}/></button></div>
           </div>
-        </> : <div className="empty-conversation"><div className="empty-illustration"><MessageSquare size={28}/></div><h3>Your negotiation channel is ready</h3><p>Choose an in-stock product, set the buyer profile and start a conversation. The next step will carry this session into the Digital Twin.</p></div>}
+        </> : <div className="empty-conversation"><div className="empty-illustration"><MessageSquare size={28}/></div><h3>Your negotiation channel is ready</h3><p>Choose an in stock product, set the buyer profile and start a conversation. The next step will carry this session into the Digital Twin.</p></div>}
       </section>
     </div>
     {error && <div className="inline-error"><CircleAlert size={15}/>{error}</div>}

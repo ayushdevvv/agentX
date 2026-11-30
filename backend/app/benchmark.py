@@ -159,5 +159,5 @@ def run_benchmark(products: list, policies: dict, runs_per_persona: int = 10) ->
     return {"dataset_label": "Synthetic reproducible development scenarios", "official_hidden_set": False,
             "runs_per_persona": runs_per_persona, "total_per_agent": len(results["agentx"]),
             "summary": summary, "ablations": ablations, "fairness_check": fairness,
-            "warning": "These results are local synthetic-fixture outputs. Replace or supplement with official evaluate.py runs before competition claims.",
+            "warning": "These results are local synthetic fixture outputs. Replace or supplement with official evaluate.py runs before competition claims.",
             "sample_runs": results["agentx"][:12]}

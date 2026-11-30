@@ -47,6 +47,17 @@ function AcceptRing({ value, dark, large }) {
   );
 }
 
+function wrapLabel(text, limit) {
+  const words = String(text || '').split(' ').filter(Boolean);
+  const lines = [];
+  let line = '';
+  words.forEach(function (w) {
+    if ((line + ' ' + w).trim().length > limit && line) { lines.push(line); line = w; } else { line = (line + ' ' + w).trim(); }
+  });
+  if (line) lines.push(line);
+  return lines.slice(0, 2).map(function (l) { return shorten(l, limit); });
+}
+
 function shorten(text, limit) {
   const value = String(text || '');
   return value.length > limit ? value.slice(0, limit - 1) + '…' : value;
@@ -56,16 +67,17 @@ function shorten(text, limit) {
 function TwinGraph({ result, activePath, onSelect }) {
   const paths = result.paths || [];
   const count = paths.length;
-  const width = 640;
+  const width = Math.max(640, 40 + count * 176);
   const rootW = 250;
   const rootH = 84;
   const rootX = width / 2;
   const rootY = 26;
   const nodeY = 172;
-  const nodeH = 138;
+  const nodeH = 156;
   const height = count ? nodeY + nodeH + 28 : rootY + rootH + 30;
   const slot = (width - 40) / Math.max(count, 1);
   const nodeW = Math.min(200, Math.floor(slot) - 14);
+  const labelLimit = Math.max(12, Math.floor(nodeW / 8.6));
   const state = result.current_state || {};
   const units = result.inventory?.fulfillable_quantity || 0;
   const requested = result.inventory?.requested_quantity || 0;
@@ -78,7 +90,7 @@ function TwinGraph({ result, activePath, onSelect }) {
   return (
     <div className="twin-graph">
       <div className="twin-graph-scroll">
-        <svg viewBox={`0 0 ${width} ${height}`} role="group" aria-label="Counterfactual decision graph">
+        <svg viewBox={`0 0 ${width} ${height}`} style={{ minWidth: Math.min(width, 900) }} role="group" aria-label="Counterfactual decision graph">
           {paths.map(function (path, index) {
             const centerX = 20 + slot * (index + 0.5);
             const isActive = activePath === path.id;
@@ -119,11 +131,12 @@ function TwinGraph({ result, activePath, onSelect }) {
                 <rect className="tg-node-accent" x={left + 22} y={nodeY} width={nodeW - 44} height="4" rx="2" />
                 <circle className="tg-dot" cx={centerX} cy={nodeY} r="5" />
                 <text className="tg-rank" x={centerX} y={nodeY + 30}>{rank}</text>
-                <text className="tg-action" x={centerX} y={nodeY + 54}>{shorten(path.action.replaceAll('_', ' '), 20)}</text>
-                <text className="tg-price" x={centerX} y={nodeY + 82}>{formatINR(path.unit_price)}</text>
-                <text className="tg-meta" x={centerX} y={nodeY + 103}>{`${Math.round(accept * 100)}% accept · ${formatINR(path.expected_profit)} EV`}</text>
-                <rect className="tg-bar-bg" x={centerX - barWidth / 2} y={nodeY + 116} width={barWidth} height="6" rx="3" />
-                <rect className="tg-bar-fg" x={centerX - barWidth / 2} y={nodeY + 116} width={barWidth * accept} height="6" rx="3" />
+                <text className="tg-action" x={centerX} y={nodeY + 52}>{wrapLabel(path.action.replaceAll('_', ' '), labelLimit).map(function (l, n) { return <tspan key={n} x={centerX} dy={n === 0 ? 0 : 15}>{l}</tspan>; })}</text>
+                <text className="tg-price" x={centerX} y={nodeY + 92}>{formatINR(path.unit_price)}</text>
+                <text className="tg-meta" x={centerX} y={nodeY + 112}>{`${Math.round(accept * 100)}% accept`}</text>
+                <text className="tg-meta" x={centerX} y={nodeY + 127}>{`${formatINR(path.expected_profit)} EV`}</text>
+                <rect className="tg-bar-bg" x={centerX - barWidth / 2} y={nodeY + 138} width={barWidth} height="6" rx="3" />
+                <rect className="tg-bar-fg" x={centerX - barWidth / 2} y={nodeY + 138} width={barWidth * accept} height="6" rx="3" />
               </g>
             );
           })}
@@ -163,7 +176,7 @@ function InventoryNotice({ inventory }) {
           Requested <b>{inventory.requested_quantity}</b> units · Available in store <b>{inventory.available_stock}</b> ·
           {' '}Modelled for immediate fulfilment <b>{inventory.fulfillable_quantity}</b>.
           {inventory.stock_shortfall > 0 && <> Stock shortfall: <b>{inventory.stock_shortfall}</b>.</>}
-          {inventory.order_limit_shortfall > 0 && <> Per-order policy limit exceeded by <b>{inventory.order_limit_shortfall}</b>.</>}
+          {inventory.order_limit_shortfall > 0 && <> Per order policy limit exceeded by <b>{inventory.order_limit_shortfall}</b>.</>}
         </p>
         <div className="inv-meter" aria-hidden="true">
           <i style={{ width: `${inventory.requested_quantity > 0 ? Math.min(100, (inventory.fulfillable_quantity / inventory.requested_quantity) * 100) : 0}%` }} />
@@ -199,7 +212,7 @@ export default function DigitalTwin({ initialContext, onNotify, onNextStep }) {
       setProducts(Array.isArray(rows) ? rows : []);
       if (Array.isArray(rows) && rows.length) {
         const contextualProduct = rows.find((item) => item.id === Number(initialContext?.product_id));
-        // A closed deal commits its units, so the carried product can now be sold out. Use an in-stock product instead of an empty scenario.
+        // A closed deal commits its units, so the carried product can now be sold out. Use an in stock product instead of an empty scenario.
         const contextSoldOut = Boolean(contextualProduct) && Number(contextualProduct.stock) <= 0;
         const firstAvailable = (contextualProduct && !contextSoldOut ? contextualProduct : null) || rows.find((item) => Number(item.stock) > 0) || rows[0];
         const defaults = createForm(firstAvailable);
@@ -369,7 +382,7 @@ export default function DigitalTwin({ initialContext, onNotify, onNextStep }) {
           <section className="recommendation-banner">
             <div className="recommendation-icon"></div>
             <div className="recommendation-copy">
-              <span className="eyebrow">RISK-AWARE RECOMMENDATION · POLICY-FILTERED</span>
+              <span className="eyebrow">RISK AWARE RECOMMENDATION · POLICY FILTERED</span>
               <h2>{(result.recommendation?.action || 'walk_away').replaceAll('_', ' ')}</h2>
               <p>{result.recommendation?.reason || result.method}</p>
             </div>
@@ -417,7 +430,7 @@ export default function DigitalTwin({ initialContext, onNotify, onNextStep }) {
             </section>
 
             <section className="panel anchor-panel">
-              <div className="panel-heading"><div><div className="eyebrow">ANTI-ANCHORING INTELLIGENCE</div><h2>Opening anchor replay</h2><p>Compare buyer starts without changing store economics.</p></div><Target size={19} className="muted-icon" /></div>
+              <div className="panel-heading"><div><div className="eyebrow">ANTI ANCHORING INTELLIGENCE</div><h2>Opening anchor replay</h2><p>Compare buyer starts without changing store economics.</p></div><Target size={19} className="muted-icon" /></div>
               <div className="anchor-chart">
                 {result.anchor_sensitivity?.map((anchor, index) => (
                   <div className="anchor-row" key={index}>
@@ -428,7 +441,7 @@ export default function DigitalTwin({ initialContext, onNotify, onNextStep }) {
                 ))}
               </div>
               <div className="invariance-callout"><ShieldCheck size={17} /><div><strong>Reservation floor invariant</strong><p>Anchor effect on floor: ₹0. The minimum acceptable price comes from verified store cost and policy, never from the buyer's opening number.</p></div></div>
-              <div className="panel-subheading">Value-aware bundle options</div>
+              <div className="panel-subheading">Value aware bundle options</div>
               {result.bundle_options?.length ? result.bundle_options.slice(0, 3).map((bundle) => (
                 <div className="bundle-row" key={bundle.id}><div><strong>{bundle.name}</strong><small>{bundle.lines.length} verified lines · {result.inventory?.fulfillable_quantity} units each</small></div><div><b>{formatINR(bundle.bundle_total)}</b><span>{formatINR(bundle.gross_profit)} profit</span></div></div>
               )) : <div className="empty-inline">No compatible add-ons with sufficient stock and valid category policy for this quantity.</div>}
@@ -438,9 +451,9 @@ export default function DigitalTwin({ initialContext, onNotify, onNextStep }) {
       )}
 
       {!result && !loadingProducts && !loadError && products.length > 0 && (
-        <section className="panel twin-empty"><div className="empty-illustration"><GitBranch size={28} /></div><h2>Model possible negotiation futures</h2><p>Run a planning scenario to compare policy-safe price paths, buyer anchors and compatible bundles. Requests above current stock are supported: the Twin will show the fulfilable quantity and shortfall instead of failing.</p><div className="empty-feature-row"><span><Check size={13} /> Inventory-aware futures</span><span><Check size={13} /> Anchor invariance</span><span><Check size={13} /> Bundle candidates</span></div></section>
+        <section className="panel twin-empty"><div className="empty-illustration"><GitBranch size={28} /></div><h2>Model possible negotiation futures</h2><p>Run a planning scenario to compare policy safe price paths, buyer anchors and compatible bundles. Requests above current stock are supported: the Twin will show the fulfilable quantity and shortfall instead of failing.</p><div className="empty-feature-row"><span><Check size={13} /> Inventory aware futures</span><span><Check size={13} /> Anchor invariance</span><span><Check size={13} /> Bundle candidates</span></div></section>
       )}
-      {result && <section className="flow-next-panel panel"><div className="flow-next-copy"><div className="eyebrow">STEP 03 · NEXT EXPERIMENT</div><h2>Now test whether the buyer's first number moves your decision.</h2><p>Carry the same product and buyer scenario into a controlled anti-anchoring replay.</p></div><button className="primary-button" onClick={() => onNextStep?.({
+      {result && <section className="flow-next-panel panel"><div className="flow-next-copy"><div className="eyebrow">STEP 03 · NEXT EXPERIMENT</div><h2>Now test whether the buyer's first number moves your decision.</h2><p>Carry the same product and buyer scenario into a controlled anti anchoring replay.</p></div><button className="primary-button" onClick={() => onNextStep?.({
         ...(initialContext || {}),
         product_id: product?.id,
         product_name: product?.name,
@@ -450,7 +463,7 @@ export default function DigitalTwin({ initialContext, onNotify, onNextStep }) {
         buyer_persona: form.buyer_persona,
         opening_anchors: form.opening_anchors.map(Number),
         twin_completed: true,
-      })}><Target size={16}/> Continue to Anti-Anchoring <ArrowRight size={15}/></button></section>}
+      })}><Target size={16}/> Continue to Anti Anchoring <ArrowRight size={15}/></button></section>}
       <div className="data-footnote"><CircleHelp size={14} /> The Digital Twin is a planning simulator. It does not reserve stock or authorise a sale; only the live negotiation policy gate can approve an executable offer.</div>
     </div>
   );

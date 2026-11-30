@@ -103,7 +103,7 @@ export default function DataCentre({ onNotify }) {
           <div className="data-stat-grid">
             <article className="data-stat-card"><span className="data-stat-icon violet"><Package size={18}/></span><small>PUBLIC PRODUCTS</small><strong>{dataset.product_count}</strong><em>Rows in store.csv</em></article>
             <article className="data-stat-card"><span className="data-stat-icon green"><Boxes size={18}/></span><small>IN STOCK</small><strong>{dataset.in_stock_count}</strong><em>Currently sellable SKUs</em></article>
-            <article className="data-stat-card"><span className="data-stat-icon amber"><Filter size={18}/></span><small>CATEGORIES</small><strong>{categories.length}</strong><em>Category-level margin rules</em></article>
+            <article className="data-stat-card"><span className="data-stat-icon amber"><Filter size={18}/></span><small>CATEGORIES</small><strong>{categories.length}</strong><em>Category level margin rules</em></article>
             <article className="data-stat-card"><span className="data-stat-icon blue"><Database size={18}/></span><small>WORKSPACE RECORDS</small><strong>{workspace.products || 0}</strong><em>{workspace.custom_products || 0} additional merchant SKUs</em></article>
           </div>
 

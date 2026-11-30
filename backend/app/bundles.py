@@ -2,7 +2,7 @@ from .engine import validate_line
 
 
 def build_bundle_options(db, anchor_product, anchor_policy, quantity: int, limit: int = 5, user_id: int | None = None) -> list[dict]:
-    """Generate explicit multi-line offers. Every line is independently checked."""
+    """Generate explicit multi line offers. Every line is independently checked."""
     if db is None:
         return []
     from .models import Product, CategoryPolicy

@@ -100,7 +100,7 @@ def evaluate_economics(state: NegotiationState) -> NegotiationState:
                 decision["reason"] = "Groq recommended closing at the buyer's offer; the deterministic engine independently validates the offer against store policy."
             else:
                 decision["action"] = "counteroffer"
-                decision["reason"] = candidate.get("rationale", "Policy-valid strategy candidate selected.")
+                decision["reason"] = candidate.get("rationale", "Policy valid strategy candidate selected.")
             decision["unit_price"] = candidate_price
             decision["validation"] = validate_line(p, pol, state["quantity"], candidate_price)
             applied = decision["validation"]["passed"] is True

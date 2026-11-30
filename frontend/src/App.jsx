@@ -23,7 +23,7 @@ const navigation = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard, group: 'WORKSPACE' },
   { id: 'arena', label: 'Negotiation workflow', icon: Zap, group: 'WORKSPACE', live: true },
   { id: 'twin', label: 'Negotiation Digital Twin', icon: Workflow, group: 'DECISION INTELLIGENCE' },
-  { id: 'anchoring', label: 'Anti-Anchoring Lab', icon: Target, group: 'DECISION INTELLIGENCE', accent: true },
+  { id: 'anchoring', label: 'Anti Anchoring Lab', icon: Target, group: 'DECISION INTELLIGENCE', accent: true },
   { id: 'rescue', label: 'AI Deal Rescue', icon: RefreshCw, group: 'INDEPENDENT TOOLS' },
   { id: 'security', label: 'Security & Trust', icon: ShieldCheck, group: 'INDEPENDENT TOOLS' },
   { id: 'benchmark', label: 'Benchmark Centre', icon: BarChart3, group: 'INDEPENDENT TOOLS' },
@@ -35,7 +35,7 @@ const titles = {
   overview: ['Overview', 'Your store, buyer conversations and commercial decisions in one view.'],
   arena: ['Negotiation workflow', 'Configure a buyer, run the conversation and carry the same scenario into the intelligence tools.'],
   twin: ['Negotiation Digital Twin', 'Explore alternative deal futures before committing to a commercial decision.'],
-  anchoring: ['Anti-Anchoring Experiment', 'Change the buyer opening number while holding store economics and policy constant.'],
+  anchoring: ['Anti Anchoring Experiment', 'Change the buyer opening number while holding store economics and policy constant.'],
   rescue: ['AI Deal Rescue', 'Independently diagnose stalled negotiations and reconstruct viable deal configurations.'],
   security: ['Security & Trust', 'Inspect adversarial buyer input and verify every commercial action.'],
   benchmark: ['Benchmark Centre', 'Run repeatable buyer scenarios, ablations and fairness checks against the public evaluator.'],
@@ -217,7 +217,7 @@ export default function App() {
         <div className="page-container" key={page}>
           <div className="page-heading">
             <div><div className="eyebrow"><span className="status-dot"/> AUTONOMOUS COMMERCE ENGINE</div><h1>{current[0]}</h1><p>{current[1]}</p></div>
-            <div className="page-heading-meta"><span className="soft-badge"><ShieldCheck size={13}/> Policy-first execution</span></div>
+            <div className="page-heading-meta"><span className="soft-badge"><ShieldCheck size={13}/> Policy first execution</span></div>
           </div>
           {!authChecked ? <div className="workspace-loading panel"><span className="loader-dot"/><div><strong>Opening your workspace</strong><p>Checking your secure session and preparing the public starter data.</p></div></div> : !user ? <section className="workspace-claim panel">
             <div className="claim-mark"></div>

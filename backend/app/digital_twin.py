@@ -28,7 +28,7 @@ def simulate_future(product, policy, quantity: int, budget: float | None, buyer_
             "policy_valid": replay["action"] == "walk_away" or bool(replay.get("validation", {}).get("passed", True)),
             "policy_floor_unchanged": True,
             "anchor_effect_on_floor": 0.0,
-            "interpretation": "The opening offer may change the rational response when it is policy-valid, but cannot change the store-derived reservation floor.",
+            "interpretation": "The opening offer may change the rational response when it is policy valid, but cannot change the store derived reservation floor.",
         })
     bundles = build_bundle_options(db, product, policy, quantity, user_id=user_id) if db is not None else []
     valid_paths = [p for p in paths if p["policy_valid"]]
@@ -46,7 +46,7 @@ def simulate_future(product, policy, quantity: int, budget: float | None, buyer_
         "paths": paths,
         "anchor_sensitivity": anchor_trials,
         "bundle_options": bundles,
-        "method": "Enumerated, policy-filtered futures with heuristic acceptance estimates; not a learned forecast.",
+        "method": "Enumerated, policy filtered futures with heuristic acceptance estimates; not a learned forecast.",
     }
 
 
@@ -55,7 +55,7 @@ def simulate_with_inventory(product, policy, requested_quantity: int, budget: fl
                             previous_rejections: int = 0, db=None, user_id: int | None = None) -> dict:
     """Run a planning simulation without confusing demand with executable inventory.
 
-    The requested quantity may exceed current stock or the store's per-order limit.
+    The requested quantity may exceed current stock or the store's per order limit.
     In that case the Twin models only the quantity that could safely be fulfilled now,
     and reports the remainder explicitly. This is a simulation only; it never reserves
     inventory or authorises a sale.
@@ -101,7 +101,7 @@ def simulate_with_inventory(product, policy, requested_quantity: int, budget: fl
                 "reason": "No units are currently available. Restock or revise the requested fulfilment date before making an offer.",
             },
             "paths": [], "anchor_sensitivity": anchor_trials, "bundle_options": [],
-            "method": "Inventory-constrained planning. No executable price paths exist while current stock is zero.",
+            "method": "Inventory constrained planning. No executable price paths exist while current stock is zero.",
         }
 
     result["current_state"]["requested_quantity"] = requested
