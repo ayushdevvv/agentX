@@ -182,6 +182,7 @@ export default function DigitalTwin({ initialContext, onNotify, onNextStep }) {
   const [loadingProducts, setLoadingProducts] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [activePath, setActivePath] = useState(null);
+  const [soldOutNote, setSoldOutNote] = useState('');
 
   const product = useMemo(
     () => products.find((item) => item.id === Number(form.product_id)),
@@ -197,13 +198,17 @@ export default function DigitalTwin({ initialContext, onNotify, onNextStep }) {
       setProducts(Array.isArray(rows) ? rows : []);
       if (Array.isArray(rows) && rows.length) {
         const contextualProduct = rows.find((item) => item.id === Number(initialContext?.product_id));
-        const firstAvailable = contextualProduct || rows.find((item) => Number(item.stock) > 0) || rows[0];
+        // A closed deal commits its units, so the carried product can now be sold out. Use an in-stock product instead of an empty scenario.
+        const contextSoldOut = Boolean(contextualProduct) && Number(contextualProduct.stock) <= 0;
+        const firstAvailable = (contextualProduct && !contextSoldOut ? contextualProduct : null) || rows.find((item) => Number(item.stock) > 0) || rows[0];
         const defaults = createForm(firstAvailable);
+        setSoldOutNote(contextSoldOut ? `${contextualProduct.name} has no units left, because the negotiation committed its stock. Showing ${firstAvailable.name} instead.` : '');
+        const keepContext = !contextSoldOut;
         setForm({
           ...defaults,
-          quantity: String(initialContext?.quantity || defaults.quantity),
-          buyer_budget: initialContext?.buyer_budget ? String(initialContext.buyer_budget) : defaults.buyer_budget,
-          buyer_offer: (initialContext?.latest_buyer_offer || initialContext?.buyer_offer) ? String(initialContext.latest_buyer_offer || initialContext.buyer_offer) : defaults.buyer_offer,
+          quantity: String((keepContext && initialContext?.quantity) || defaults.quantity),
+          buyer_budget: keepContext && initialContext?.buyer_budget ? String(initialContext.buyer_budget) : defaults.buyer_budget,
+          buyer_offer: keepContext && (initialContext?.latest_buyer_offer || initialContext?.buyer_offer) ? String(initialContext.latest_buyer_offer || initialContext.buyer_offer) : defaults.buyer_offer,
           buyer_persona: initialContext?.buyer_persona || initialContext?.persona || defaults.buyer_persona,
           opening_anchors: defaults.opening_anchors,
         });
@@ -289,6 +294,7 @@ export default function DigitalTwin({ initialContext, onNotify, onNextStep }) {
           </div>
           <span className="twin-planning-label">PLANNING ONLY · DOES NOT RESERVE STOCK</span>
         </div>
+        {soldOutNote && <div className="twin-linked-session warning"><span className="status-dot"/><div><strong>Carried product is sold out</strong><small>{soldOutNote}</small></div></div>}
         {initialContext?.negotiation_id && <div className="twin-linked-session"><span className="status-dot"/><div><strong>Scenario carried forward from negotiation</strong><small>{initialContext.buyer_name || 'Buyer agent'} · {initialContext.product_name || 'Selected product'} · {initialContext.quantity || 1} units</small></div><span>SESSION {String(initialContext.negotiation_id).slice(0, 8)}</span></div>}
 
         {loadingProducts ? (

@@ -45,14 +45,16 @@ export default function AntiAnchoringLab({ initialContext, onNotify, onBackTwin,
       const list = Array.isArray(rows) ? rows : [];
       setProducts(list);
       const requestedId = Number(initialContext?.product_id || 0);
-      const chosen = list.find((item) => item.id === requestedId) || list.find((item) => item.stock > 0) || list[0];
+      const carried = list.find((item) => item.id === requestedId);
+      const chosen = (carried && carried.stock > 0 ? carried : null) || list.find((item) => item.stock > 0) || list[0];
+      const keep = chosen && carried && chosen.id === carried.id;
       if (chosen) {
         const anchors = makeAnchors(chosen.unit_price);
         setForm({
           product_id: String(chosen.id),
-          quantity: String(Math.max(1, Number(initialContext?.quantity || Math.min(2, chosen.stock || 1)))),
-          buyer_budget: String(initialContext?.buyer_budget || Math.round(chosen.unit_price * 0.94)),
-          buyer_offer: String(initialContext?.buyer_offer || initialContext?.latest_buyer_offer || Math.round(chosen.unit_price * 0.72)),
+          quantity: String(Math.max(1, Number((keep && initialContext?.quantity) || Math.min(2, chosen.stock || 1)))),
+          buyer_budget: String((keep && initialContext?.buyer_budget) || Math.round(chosen.unit_price * 0.94)),
+          buyer_offer: String((keep && (initialContext?.buyer_offer || initialContext?.latest_buyer_offer)) || Math.round(chosen.unit_price * 0.72)),
           buyer_persona: initialContext?.buyer_persona || initialContext?.persona || 'hard_bargainer',
           anchors,
         });

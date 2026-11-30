@@ -49,7 +49,8 @@ export default function NegotiationArena({ onNotify, onRefresh, onWorkflowUpdate
   useEffect(() => { load().catch((e) => setError(e.message)); }, []);
 
   const activePersona = personas.find((p) => p.value === (selected?.persona || form.persona));
-  const selectedProduct = products.find((p) => p.id === Number(selected?.product_id || form.product_id));
+  // The new negotiation form must validate the product chosen in the form, not the product of a previously selected session.
+  const selectedProduct = products.find((p) => p.id === Number(form.product_id));
   const lastSeller = [...(selected?.transcript || [])].reverse().find((m) => m.role === 'seller');
   const lastBuyer = [...(selected?.transcript || [])].reverse().find((m) => m.role === 'buyer');
   const open = async () => {

@@ -1726,3 +1726,11 @@ pre { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monosp
 /* Twin: ring card inside the selected path detail */
 .selected-path-stats > .path-ring-card { align-items: center; justify-content: center; text-align: center; }
 .path-ring-card small { font-size: 11.5px; color: #64748B; }
+
+/* Twin: warning variant of the linked session bar */
+.twin-linked-session.warning { background: linear-gradient(110deg, #FFFBEB, #FFFDF6); border-color: #FDE68A; color: #B45309; }
+.twin-linked-session.warning strong { color: #92400E; }
+.twin-linked-session.warning small { color: #A16207; }
+.twin-linked-session.warning .status-dot { background: #F59E0B; box-shadow: 0 0 0 3px rgba(245,158,11,.2); animation: none; }
+/* Slightly tighter twin stage when there are no executable paths */
+.twin-graph .tg-root-box { stroke-width: 1.5; }

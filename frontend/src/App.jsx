@@ -63,35 +63,6 @@ function asFlowContext(negotiation) {
   };
 }
 
-function GuidedFlowRail({ page, flowContext, onNavigate }) {
-  const steps = [
-    { id: 'arena', title: 'Negotiate', detail: 'Run buyer conversation', icon: Zap },
-    { id: 'twin', title: 'Digital Twin', detail: 'Compare possible futures', icon: Workflow },
-    { id: 'anchoring', title: 'Anti-Anchoring', detail: 'Replay different openings', icon: Target },
-  ];
-  const activeIndex = Math.max(0, steps.findIndex((step) => step.id === page));
-  return (
-    <section className="guided-flow-rail" aria-label="Negotiation workflow">
-      <div className="guided-flow-heading"><span className="guided-flow-kicker"><Workflow size={14}/> GUIDED DECISION FLOW</span><span className="guided-flow-context">{flowContext?.product_name ? `Current scenario · ${flowContext.product_name}` : 'Start with a buyer scenario, or open any tool independently'}</span></div>
-      <div className="guided-flow-steps">
-        {steps.map((step, index) => {
-          const Icon = step.icon;
-          const active = step.id === page;
-          const completed = (index === 0 && Boolean(flowContext?.negotiation_id)) || (index === 1 && Boolean(flowContext?.twin_completed));
-          return <React.Fragment key={step.id}>
-            <button className={`guided-flow-step ${active ? 'active' : ''} ${completed ? 'completed' : ''}`} onClick={() => onNavigate(step.id)}>
-              <span className="guided-flow-step-icon">{completed && !active ? <Check size={16}/> : <Icon size={16}/>}</span>
-              <span className="guided-flow-step-copy"><strong>{step.title}</strong><small>{step.detail}</small></span>
-              <span className="guided-flow-step-number">0{index + 1}</span>
-            </button>
-            {index < steps.length - 1 && <span className={`guided-flow-connector ${index < activeIndex ? 'done' : ''}`}><ArrowRight size={15}/></span>}
-          </React.Fragment>;
-        })}
-      </div>
-    </section>
-  );
-}
-
 export default function App() {
   const [page, setPage] = useState('landing');
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -202,8 +173,6 @@ export default function App() {
     </>;
   }
 
-  const showFlow = ['arena', 'twin', 'anchoring'].includes(page);
-
   return (
     <div className={`app-shell ${sidebarOpen ? '' : 'sidebar-collapsed'}`}>
       <aside className="sidebar">
@@ -250,7 +219,6 @@ export default function App() {
             <div><div className="eyebrow"><span className="status-dot"/> AUTONOMOUS COMMERCE ENGINE</div><h1>{current[0]}</h1><p>{current[1]}</p></div>
             <div className="page-heading-meta"><span className="soft-badge"><ShieldCheck size={13}/> Policy-first execution</span></div>
           </div>
-          {showFlow && <GuidedFlowRail page={page} flowContext={flowContext} onNavigate={setPage}/>}
           {!authChecked ? <div className="workspace-loading panel"><span className="loader-dot"/><div><strong>Opening your workspace</strong><p>Checking your secure session and preparing the public starter data.</p></div></div> : !user ? <section className="workspace-claim panel">
             <div className="claim-mark"><Sparkles size={22}/></div>
             <div className="eyebrow">YOUR MERCHANT WORKSPACE</div>
